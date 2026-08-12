@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة المطوّر | </title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="main.css">
+  <link rel="icon" type="image/png" href="./favicon.jpg">
+  <link rel="apple-touch-icon" href="./icon.jpg">
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    body {
+      background: var(--bg);
+    }
+
+    .admin-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .admin-topbar .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .admin-topbar .logo-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--ribbon);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 800;
+    }
+
+    .gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="adminApp">
+    <div class="admin-topbar">
+      <div class="brand">
+        <div><strong style="font-family:var(--font-display);">لوحة المطوّر</strong>
+          <div class="muted" style="font-size:11px;">إدارة الشركات، الأفرع، والمستخدمين</div>
+        </div>
+      </div>
+      <button class="icon-btn" id="lockBtn" title="خروج">⏏</button>
+    </div>
+
+    <div class="page">
+      <div class="tabs">
+        <button class="active" data-tab="companies">الشركات</button>
+        <button data-tab="branches">الأفرع</button>
+        <button data-tab="users">المستخدمون</button>
+      </div>
+
+      <!-- الشركات -->
+      <div id="tabCompanies">
+        <div class="flex between mt-8"><span class="muted" style="font-size:12.5px;">جميع الشركات المسجلة في
+            النظام</span><button class="btn primary sm" id="addCompanyBtn">+ شركة</button></div>
+        <div class="card mt-14">
+          <div class="card-body">
+            <div class="list" id="companyList">
+              <div class="loader mt-18"></div>
+            </div>
+            <div class="empty-state" id="companyEmpty" style="display:none;">
+              <div class="em-ic">🏢</div><b>لا توجد شركات بعد</b>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- الأفرع -->
+      <div id="tabBranches" style="display:none;">
+        <div class="flex between mt-8"><span class="muted" style="font-size:12.5px;">أفرع الشركات</span><button
+            class="btn primary sm" id="addBranchBtn">+ فرع</button></div>
+        <div class="card mt-14">
+          <div class="card-body">
+            <div class="list" id="branchList">
+              <div class="loader mt-18"></div>
+            </div>
+            <div class="empty-state" id="branchEmpty" style="display:none;">
+              <div class="em-ic">🏬</div><b>لا توجد أفرع بعد</b>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- المستخدمون -->
+      <div id="tabUsers" style="display:none;">
+        <div class="flex between mt-8"><span class="muted" style="font-size:12.5px;">مستخدمو كل الأفرع</span><button
+            class="btn primary sm" id="addUserBtn">+ مستخدم</button></div>
+        <div class="card mt-14">
+          <div class="card-body">
+            <div class="list" id="userList">
+              <div class="loader mt-18"></div>
+            </div>
+            <div class="empty-state" id="userEmpty" style="display:none;">
+              <div class="em-ic">👥</div><b>لا يوجد مستخدمون بعد</b>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+  <script src="firebaseconfig.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // ==========================================
+    // حماية صفحة الأدمن
+    // ==========================================
+
+    (function () {
+
+      const adminSession = sessionStorage.getItem("admin_session");
+
+      // إذا لم يسجل الدخول كأدمن
+      if (adminSession !== "true") {
+        window.location.replace("login.html");
+        return;
+      }
+
+      // بدء لوحة الأدمن مباشرة
+      boot();
+
+    })();
+    document.getElementById("lockBtn").addEventListener("click", () => {
+
+      sessionStorage.removeItem("admin_session");
+
+      window.location.replace("login.html");
+
+    });
+    document.getElementById("lockBtn").addEventListener("click", () => location.reload());
+
+    document.querySelectorAll(".tabs button").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      ["Companies", "Branches", "Users"].forEach(t => document.getElementById("tab" + t).style.display = (t.toLowerCase() === btn.dataset.tab) ? "block" : "none");
+    }));
+
+    let COMPANIES = [], BRANCHES = [];
+
+    function boot() { listenCompanies(); listenBranches(); listenUsers(); }
+
+    /* ==================== الشركات ==================== */
+    function listenCompanies() {
+      db.collection(COL.companies).onSnapshot(snap => {
+        COMPANIES = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const list = document.getElementById("companyList"); const empty = document.getElementById("companyEmpty");
+        empty.style.display = COMPANIES.length ? "none" : "block";
+        list.innerHTML = COMPANIES.map(c => `
+      <div class="list-row">
+        <div class="row-ic" style="background:var(--pink-50);color:var(--pink-600);">🏢</div>
+        <div class="row-main"><b>${c.name}</b><span>${c.location || "-"} • مسؤول: ${c.managerName || "-"} • ${c.managerPhone || "-"}</span></div>
+        <button class="icon-btn" data-del-c="${c.id}">🗑</button>
+      </div>`).join("");
+        list.querySelectorAll("[data-del-c]").forEach(btn => btn.addEventListener("click", () => del(COL.companies, btn.dataset.delC, "الشركة")));
+      });
+    }
+    document.getElementById("addCompanyBtn").addEventListener("click", () => {
+      openFormModal("شركة جديدة", [
+        { id: "name", label: "اسم الشركة", type: "text" },
+        { id: "location", label: "موقع الشركة", type: "text" },
+        { id: "managerName", label: "مسؤول الشركة", type: "text" },
+        { id: "managerPhone", label: "رقم هاتف المسؤول", type: "text" }
+      ], async (vals) => {
+        await App.addDocWithId(COL.companies, vals);
+        App.renderToastLocally("تم إضافة الشركة", "success", true);
+      });
+    });
+
+    /* ==================== الأفرع ==================== */
+    function listenBranches() {
+      db.collection(COL.branches).onSnapshot(snap => {
+        BRANCHES = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const list = document.getElementById("branchList"); const empty = document.getElementById("branchEmpty");
+        empty.style.display = BRANCHES.length ? "none" : "block";
+        list.innerHTML = BRANCHES.map(b => `
+      <div class="list-row">
+        <div class="row-ic" style="background:var(--sky-50);color:var(--sky-600);">🏬</div>
+        <div class="row-main"><b>${b.name}</b><span>${companyName(b.companyId)} • مدير الفرع: ${b.managerName || "-"} • ${b.phone || "-"}</span></div>
+        <button class="icon-btn" data-del-b="${b.id}">🗑</button>
+      </div>`).join("");
+        list.querySelectorAll("[data-del-b]").forEach(btn => btn.addEventListener("click", () => del(COL.branches, btn.dataset.delB, "الفرع")));
+      });
+    }
+    function companyName(id) { const c = COMPANIES.find(x => x.id === id); return c ? c.name : "-"; }
+    document.getElementById("addBranchBtn").addEventListener("click", () => {
+      if (COMPANIES.length === 0) { App.renderToastLocally("أضف شركة أولًا", "error", true); return; }
+      openFormModal("فرع جديد", [
+        { id: "companyId", label: "الشركة", type: "select", options: COMPANIES.map(c => [c.id, c.name]) },
+        { id: "name", label: "اسم الفرع", type: "text" },
+        { id: "location", label: "موقع الفرع", type: "text" },
+        { id: "phone", label: "رقم هاتف الفرع", type: "text" },
+        { id: "managerName", label: "مدير الفرع", type: "text" }
+      ], async (vals) => {
+
+        // إضافة الفرع
+        const branchId = await App.addDocWithId(COL.branches, vals);
+
+        // إضافة الصندوقين الافتراضيين للفرع
+        await createDefaultBranchBoxes(branchId);
+
+        App.renderToastLocally("تم إضافة الفرع والصناديق الافتراضية", "success", true);
+      });
+    });
+
+    // ==========================================
+    // إنشاء الصناديق الافتراضية للفرع
+    // ==========================================
+    async function createDefaultBranchBoxes(branchId) {
+
+      const batch = db.batch();
+
+      // الصندوق النقدي
+      const cashRef = db.collection(COL.boxes).doc();
+
+      batch.set(cashRef, {
+        branchId: branchId,
+        name: "الصندوق النقدي",
+        type: "cash",
+        isGeneral: true,
+        userId: null
+      });
+
+      // صندوق الدولار
+      const currencyRef = db.collection(COL.boxes).doc();
+
+      batch.set(currencyRef, {
+        branchId: branchId,
+        name: "صندوق الدولار",
+        type: "currency",
+        isGeneral: true,
+        userId: null
+      });
+
+      await batch.commit();
+    }
+
+    /* ==================== المستخدمون ==================== */
+    function listenUsers() {
+      db.collection(COL.users).onSnapshot(snap => {
+        const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const list = document.getElementById("userList"); const empty = document.getElementById("userEmpty");
+        empty.style.display = rows.length ? "none" : "block";
+        list.innerHTML = rows.map(u => `
+      <div class="list-row">
+        <div class="row-ic" style="background:var(--pink-50);color:var(--pink-600);">${(u.fullName || u.username || "؟").charAt(0)}</div>
+        <div class="row-main"><b>${u.fullName || u.username}</b><span>@${u.username} • ${branchName(u.branchId)}</span></div>
+        <button class="icon-btn" data-del-u="${u.id}">🗑</button>
+      </div>`).join("");
+        list.querySelectorAll("[data-del-u]").forEach(btn => btn.addEventListener("click", () => del(COL.users, btn.dataset.delU, "المستخدم")));
+      });
+    }
+    function branchName(id) { const b = BRANCHES.find(x => x.id === id); return b ? b.name : "-"; }
+    document.getElementById("addUserBtn").addEventListener("click", () => {
+      if (BRANCHES.length === 0) { App.renderToastLocally("أضف فرعًا أولًا", "error", true); return; }
+      openFormModal("مستخدم جديد", [
+        { id: "branchId", label: "الفرع", type: "select", options: BRANCHES.map(b => [b.id, b.name]) },
+        { id: "fullName", label: "الاسم الكامل", type: "text" },
+        { id: "username", label: "اسم المستخدم", type: "text" },
+        { id: "password", label: "كلمة المرور", type: "password" }
+      ], async (vals) => {
+        const passHash = await App.sha256(vals.password);
+        await App.addDocWithId(COL.users, {
+          branchId: vals.branchId, fullName: vals.fullName || vals.username, username: vals.username.trim(),
+          password: passHash, token: null, isActive: true
+        });
+        App.renderToastLocally("تم إضافة المستخدم", "success", true);
+      });
+    });
+
+    /* ==================== أدوات مشتركة ==================== */
+    async function del(colName, id, label) {
+
+      if (!confirm(`هل تريد حذف ${label}؟`)) return;
+
+      try {
+
+        // إذا كان الحذف للفرع
+        if (colName === COL.branches) {
+
+          // جلب جميع الصناديق التابعة للفرع
+          const boxesSnap = await db
+            .collection(COL.boxes)
+            .where("branchId", "==", id)
+            .get();
+
+          const batch = db.batch();
+
+          // حذف الصناديق التابعة للفرع
+          boxesSnap.forEach(doc => {
+            batch.delete(doc.ref);
+          });
+
+          // حذف الفرع نفسه
+          batch.delete(
+            db.collection(COL.branches).doc(id)
+          );
+
+          // تنفيذ الحذف دفعة واحدة
+          await batch.commit();
+
+        } else {
+
+          // الحذف الطبيعي لباقي العناصر
+          await db
+            .collection(colName)
+            .doc(id)
+            .delete();
+        }
+
+        App.renderToastLocally(
+          `تم حذف ${label}${colName === COL.branches ? " والصناديق التابعة له" : ""}`,
+          "success",
+          true
+        );
+
+      } catch (e) {
+
+        console.error(e);
+
+        App.renderToastLocally(
+          `تعذر حذف ${label}`,
+          "error",
+          true
+        );
+      }
+    }
+
+    function openFormModal(title, fields, onSave) {
+      const wrap = document.createElement("div");
+      wrap.className = "modal-backdrop";
+      const fieldsHtml = fields.map(f => {
+        if (f.type === "select") return `<div class="field"><label>${f.label}</label><select data-field="${f.id}">${f.options.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></div>`;
+        return `<div class="field"><label>${f.label}</label><input type="${f.type}" data-field="${f.id}" placeholder="${f.label}"></div>`;
+      }).join("");
+      wrap.innerHTML = `<div class="modal-box"><div class="modal-head"><h3>${title}</h3><button class="icon-btn" id="closeFormModal">✕</button></div>${fieldsHtml}<button class="btn primary block" id="saveFormBtn">حفظ</button></div>`;
+      document.body.appendChild(wrap);
+      const close = () => wrap.remove();
+      wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
+      document.getElementById("closeFormModal").addEventListener("click", close);
+      document.getElementById("saveFormBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("saveFormBtn");
+        const vals = {};
+        wrap.querySelectorAll("[data-field]").forEach(el => vals[el.dataset.field] = el.value.trim());
+        App.withLoading(btn, true);
+        try { await onSave(vals); close(); }
+        catch (e) { App.renderToastLocally("حدث خطأ أثناء الحفظ", "error", true); App.withLoading(btn, false); }
+      });
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <title>Vireon CRP System</title>
+
+  <link rel="icon" type="image/png" href="./favicon.jpg">
+  <link rel="apple-touch-icon" href="./icon.jpg">
+  <link rel="manifest" href="manifest.json">
+
+
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="main.css">
+
+  <!-- Boxicons -->
+  <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+
+  <style>
+    .more-sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .more-sheet-grid .m-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 6px;
+      border-radius: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .more-sheet-grid .m-item svg {
+      width: 22px;
+      height: 22px;
+      color: var(--pink-600);
+    }
+
+    #frameLoader {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      z-index: 5;
+      transition: opacity .2s;
+    }
+
+    .logo-dot {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-dot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="app-shell" id="appShell" style="display:none;">
+    <!-- القائمة الجانبية -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo-dot"><img src="icon.jpg" alt="Vireon">
+        </div>
+        <div>
+          <strong>Vireon</strong>
+          <span>نظام إدارة </span>
+        </div>
+      </div>
+
+      <div class="nav-group-label">العمليات</div>
+      <div class="nav-link" data-page="transaction.html" data-icon="wallet">
+        <span class="ic"></span> الحركات المالية
+      </div>
+      <div class="nav-link" data-page="exchange.html" data-icon="refresh">
+        <span class="ic"></span> حركات التصريف
+      </div>
+
+      <div class="nav-group-label">التقارير</div>
+      <div class="nav-link" data-page="report.html" data-icon="chart">
+        <span class="ic"></span> التقارير
+      </div>
+      <div class="nav-link" data-page="profit.html" data-icon="trend">
+        <span class="ic"></span> الأرباح
+      </div>
+      <div class="nav-link" data-page="previosreport.html" data-icon="history">
+        <span class="ic"></span> تقارير سابقة
+      </div>
+      <div class="nav-link" data-page="balances.html" data-icon="layers">
+        <span class="ic"></span> الأرصدة
+      </div>
+
+      <div class="nav-group-label">المطابقة</div>
+      <div class="nav-link" data-page="matchdolar.html" data-icon="dollar">
+        <span class="ic"></span> مطابقة الدولار
+      </div>
+      <div class="nav-link" data-page="matchaccount.html" data-icon="check">
+        <span class="ic"></span> مطابقة الحسابات
+      </div>
+
+      <div class="nav-group-label">النظام</div>
+      <div class="nav-link" data-page="setting.html" data-icon="gear">
+        <span class="ic"></span> الإعدادات
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="av" id="sideAvatar">-</div>
+          <div class="meta">
+            <b id="sideFullName">-</b>
+            <span id="sideBranchName">-</span>
+          </div>
+        </div>
+        <button class="btn ghost block" id="logoutBtn">تسجيل الخروج</button>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <!-- المحتوى -->
+    <main class="main-area">
+      <div class="topbar">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="فتح القائمة" aria-expanded="false">
+          ☰
+        </button>
+
+        <h1 id="topTitle">الحركات المالية</h1>
+      </div>
+      <div class="content-frame-wrap">
+        <div id="frameLoader">
+          <div class="loader"></div>
+        </div>
+        <iframe class="page-frame" id="pageFrame" src="transaction.html" title="محتوى الصفحة"></iframe>
+      </div>
+    </main>
+  </div>
+
+  <!-- الشريط السفلي (هاتف) -->
+  <nav class="bottom-nav" id="bottomNav" style="display:none;">
+    <div class="b-item" data-page="transaction.html"><span class="ic"></span><span>الحركات</span></div>
+    <div class="b-item" data-page="exchange.html"><span class="ic"></span><span>التصريف</span></div>
+    <div class="b-item" data-page="report.html"><span class="ic"></span><span>التقارير</span></div>
+    <div class="b-item" data-page="balances.html"><span class="ic"></span><span>الأرصدة</span></div>
+    <div class="b-item more" id="moreBtn"><span class="ic"></span><span>المزيد</span></div>
+  </nav>
+
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+  <script src="firebaseconfig.js"></script>
+  <script src="app.js"></script>
+  <script>
+
+
+    const sidebar = document.querySelector(".sidebar");
+    const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+    const sidebarOverlay = document.getElementById("sidebarOverlay");
+
+
+    /* ------------------------------------------------------------------ *
+     * أيقونات SVG بسيطة موحدة القياس
+     * ------------------------------------------------------------------ */
+    const ICONS = {
+      wallet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v3"/><path d="M3 7v10a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-4"/><path d="M17 12h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3a2 2 0 0 1 0-4Z"/></svg>`,
+      refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3.5M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3.5M20 19v-4h-4"/></svg>`,
+      chart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>`,
+      trend: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>`,
+      history: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 3h6"/></svg>`,
+      layers: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg>`,
+      dollar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 .9-3 2.2c0 3 6 1.3 6 4.2 0 1.4-1.3 2.6-3 2.6s-3-1-3-2.4"/></svg>`,
+      check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m9 12 2 2 4-4"/></svg>`,
+      gear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>`,
+      logout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 17l5-5-5-5"/>
+    <path d="M15 12H3"/>
+    <path d="M21 3v18"/>
+  </svg>`,
+      grid: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`
+    };
+    const PAGE_TITLES = {
+      "transaction.html": "الحركات المالية", "exchange.html": "حركات التصريف",
+      "report.html": "التقارير", "profit.html": "تقرير الأرباح", "previosreport.html": "تقارير سابقة",
+      "balances.html": "الأرصدة", "matchdolar.html": "مطابقة الدولار", "matchaccount.html": "مطابقة الحسابات",
+      "setting.html": "الإعدادات"
+    };
+    const PAGE_ICON_KEY = {
+      "transaction.html": "wallet", "exchange.html": "refresh", "report.html": "chart", "profit.html": "trend",
+      "previosreport.html": "history", "balances.html": "layers", "matchdolar.html": "dollar",
+      "matchaccount.html": "check", "setting.html": "gear"
+    };
+
+    // حقن الأيقونات في القائمة الجانبية والشريط السفلي
+    document.querySelectorAll(".nav-link .ic").forEach(el => {
+      const key = el.closest(".nav-link").dataset.icon;
+      el.innerHTML = ICONS[key] || "";
+    });
+    document.querySelectorAll(".b-item[data-page] .ic").forEach(el => {
+      const key = PAGE_ICON_KEY[el.closest(".b-item").dataset.page];
+      el.innerHTML = ICONS[key] || "";
+    });
+    document.querySelector("#moreBtn .ic").innerHTML = ICONS.grid;
+
+    /* ------------------------------------------------------------------ *
+     * حراسة الصفحة + تهيئة واجهة المستخدم
+     * ------------------------------------------------------------------ */
+    App.requireAuth((session) => {
+      document.getElementById("appShell").style.display = "flex";
+      document.getElementById("bottomNav").style.display = "flex";
+      document.getElementById("sideFullName").textContent = session.fullName || session.username;
+      document.getElementById("sideBranchName").textContent = session.branchName || "بدون فرع";
+      document.getElementById("sideAvatar").textContent = (session.fullName || session.username || "؟").trim().charAt(0);
+      App.registerPushToken(session.userId);
+    });
+
+    /* ------------------------------------------------------------------ *
+     * تحميل صفحة داخل الإطار
+     * ------------------------------------------------------------------ */
+    const frame = document.getElementById("pageFrame");
+    const frameLoader = document.getElementById("frameLoader");
+    function goToPage(pageFile) {
+      frameLoader.style.opacity = "1"; frameLoader.style.display = "flex";
+      frame.src = pageFile;
+      document.getElementById("topTitle").textContent = PAGE_TITLES[pageFile] || "";
+      document.querySelectorAll(".nav-link").forEach(n => n.classList.toggle("active", n.dataset.page === pageFile));
+      document.querySelectorAll(".b-item[data-page]").forEach(n => n.classList.toggle("active", n.dataset.page === pageFile));
+      sessionStorage.setItem("labwa_last_page", pageFile);
+      closeMoreSheet();
+      closeMobileSidebar();
+    }
+    frame.addEventListener("load", () => { frameLoader.style.opacity = "0"; setTimeout(() => frameLoader.style.display = "none", 200); });
+
+    document.querySelectorAll(".nav-link[data-page]").forEach(el => el.addEventListener("click", () => goToPage(el.dataset.page)));
+    document.querySelectorAll(".b-item[data-page]").forEach(el => el.addEventListener("click", () => goToPage(el.dataset.page)));
+
+    // تحديد الصفحة الابتدائية: من رابط الاستعلام، أو آخر صفحة محفوظة، أو الافتراضية
+    (function initialPage() {
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = params.get("page");
+      const fromStorage = sessionStorage.getItem("labwa_last_page");
+      const page = (fromQuery && PAGE_TITLES[fromQuery]) ? fromQuery : (fromStorage && PAGE_TITLES[fromStorage]) ? fromStorage : "transaction.html";
+      goToPage(page);
+    })();
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      if (confirm("هل تريد تسجيل الخروج؟")) App.logout();
+    });
+
+    function openMobileSidebar() {
+      sidebar.classList.add("mobile-open");
+      sidebarOverlay.classList.add("active");
+
+      mobileMenuBtn.setAttribute("aria-label", "إغلاق القائمة");
+      mobileMenuBtn.setAttribute("aria-expanded", "true");
+    }
+
+    function closeMobileSidebar() {
+      sidebar.classList.remove("mobile-open");
+      sidebarOverlay.classList.remove("active");
+
+      mobileMenuBtn.setAttribute("aria-label", "فتح القائمة");
+      mobileMenuBtn.setAttribute("aria-expanded", "false");
+    }
+
+    mobileMenuBtn.addEventListener("click", () => {
+      if (sidebar.classList.contains("mobile-open")) {
+        closeMobileSidebar();
+      } else {
+        openMobileSidebar();
+      }
+    });
+
+    sidebarOverlay.addEventListener("click", closeMobileSidebar);
+
+    /* =========================================================
+       التحكم بشريط التنقل عند فتح مودالات الصفحات الفرعية
+       ========================================================= */
+
+    function setNavigationVisibility(show) {
+      const bottomNav = document.getElementById("bottomNav");
+      const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+
+      if (bottomNav) {
+        bottomNav.style.display = show ? "flex" : "none";
+      }
+
+      if (mobileMenuBtn) {
+        mobileMenuBtn.style.display = show ? "" : "none";
+      }
+    }
+
+    /* =========================================================
+       استقبال أوامر المودالات من الصفحات داخل iframe
+       ========================================================= */
+
+    window.addEventListener("message", function (event) {
+
+      // التأكد من وجود بيانات
+      if (
+        !event.data ||
+        typeof event.data !== "object"
+      ) {
+        return;
+      }
+
+      // البحث عن شريط التنقل
+      const navigation =
+        document.querySelector(".bottom-nav");
+
+      if (!navigation) {
+        return;
+      }
+
+      /* =====================================================
+         إخفاء شريط التنقل
+         ===================================================== */
+
+      if (
+        event.data.hideNavigation === true ||
+        event.data.showNavigation === false
+      ) {
+
+        navigation.style.display = "none";
+
+        return;
+      }
+
+      /* =====================================================
+         إظهار شريط التنقل
+         ===================================================== */
+
+      if (
+        event.data.showNavigation === true
+      ) {
+
+        navigation.style.display = "";
+
+        return;
+      }
+
+    });
+
+    /* ------------------------------------------------------------------ *
+     * قائمة "المزيد" على الهاتف
+     * ------------------------------------------------------------------ */
+    function closeMoreSheet() { const b = document.querySelector(".modal-backdrop"); if (b) b.remove(); }
+    document.getElementById("moreBtn").addEventListener("click", () => {
+      const items = Object.keys(PAGE_TITLES).map(p => `
+    <div class="m-item" data-page="${p}">
+      ${ICONS[PAGE_ICON_KEY[p]]}
+      <span>${PAGE_TITLES[p]}</span>
+    </div>
+  `).join("");
+
+      const logoutItem = `
+    <div class="m-item logout-item" id="moreLogoutBtn">
+      ${ICONS.logout}
+      <span>تسجيل الخروج</span>
+    </div>
+  `;
+      const wrap = document.createElement("div");
+      wrap.className = "modal-backdrop";
+      wrap.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-head"><h3>كل الصفحات</h3><button class="icon-btn" id="closeMore">✕</button></div>
+      <div class="more-sheet-grid">
+        ${items}
+        ${logoutItem}
+      </div>
+    </div>`;
+      document.body.appendChild(wrap);
+      wrap.addEventListener("click", (e) => { if (e.target === wrap) closeMoreSheet(); });
+      document.getElementById("closeMore").addEventListener("click", closeMoreSheet);
+      wrap.querySelectorAll(".m-item").forEach(el => el.addEventListener("click", () => goToPage(el.dataset.page)));
+      const moreLogoutBtn = wrap.querySelector("#moreLogoutBtn");
+
+      if (moreLogoutBtn) {
+        moreLogoutBtn.addEventListener("click", () => {
+          closeMoreSheet();
+
+          if (confirm("هل تريد تسجيل الخروج؟")) {
+            App.logout();
+          }
+        });
+      }
+
+      wrap.querySelectorAll(".theme-dot[data-mode]").forEach(el => el.addEventListener("click", () => App.setThemeMode(el.dataset.mode)));
+      wrap.querySelectorAll(".theme-dot[data-accent]").forEach(el => el.addEventListener("click", () => App.setThemeAccent(el.dataset.accent)));
+    });
+
+    /* ------------------------------------------------------------------ *
+     * استقبال التنبيهات القادمة من الصفحات الفرعية داخل الإطار
+     * ------------------------------------------------------------------ */
+    window.addEventListener("message", (ev) => {
+      if (ev.data && ev.data.labwaToast) {
+        App.renderToastLocally(ev.data.message, ev.data.type, ev.data.withSound);
+      }
+    });
+  </script>
+</body>
+
+</html>

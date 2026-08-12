@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مطابقة الحسابات</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="main.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="page-head">
+    <div><h2>مطابقة الحسابات</h2><p>تدقيق أرصدة الحسابات والصناديق النقدية</p></div>
+  </div>
+
+  <div class="field">
+    <label>اختر الحساب أو الصندوق</label>
+    <select id="refSelect"></select>
+  </div>
+
+  <div class="grid cols-2">
+    <div class="stat-card"><div class="ic sky">💰</div><div class="lbl">الرصيد الحالي في النظام</div><b class="val num" id="sysBalance">0</b></div>
+    <div class="stat-card"><div class="ic pink">🕓</div><div class="lbl">آخر مطابقة</div><b class="val num" id="lastMatchDate" style="font-size:13px;">-</b></div>
+  </div>
+
+  <div class="card mt-18">
+    <div class="ribbon-top"></div>
+    <div class="card-head"><h3>تحديث الرصيد بعد الجرد</h3></div>
+    <div class="card-body">
+      <p class="muted" style="font-size:12.5px;margin-top:0;">أدخل الرصيد الفعلي بعد العد اليدوي، وسيُسجَّل الفارق تلقائيًا في السجل أدناه.</p>
+      <div class="field"><label>الرصيد الفعلي</label><input type="number" id="realBalance" placeholder="0" inputmode="decimal"></div>
+      <button class="btn primary block" id="matchBtn">تحديث الرصيد</button>
+    </div>
+  </div>
+
+  <div class="card mt-18">
+    <div class="card-head"><h3>سجل مطابقة الحسابات</h3></div>
+    <div class="card-body table-wrap">
+      <table class="tbl" id="logTable"><thead><tr><th>التاريخ</th><th>الرصيد القديم</th><th>الرصيد الجديد</th><th>الفارق</th></tr></thead><tbody></tbody></table>
+      <div class="empty-state" id="logEmpty" style="display:none;"><div class="em-ic">🧾</div><b>لا يوجد سجل مطابقة بعد</b></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+<script src="firebaseconfig.js"></script>
+<script src="app.js"></script>
+<script>
+App.ensureHostedInShell("matchaccount.html");
+let SESSION = null, REFS = [], selectedRefId = null, currentBalanceId = null;
+
+App.requireAuth((session) => { SESSION = session; loadRefs(); });
+
+async function loadRefs() {
+  const [accSnap, boxSnap] = await Promise.all([
+    db.collection(COL.accounts).where("branchId", "==", SESSION.branchId).orderBy("order","asc").get(),
+    db.collection(COL.boxes).where("branchId", "==", SESSION.branchId).where("type","==","cash").get()
+  ]);
+  const accounts = accSnap.docs.map(d => ({ id: d.id, name: d.data().name, kind: "account" }));
+  const boxes = boxSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(b => b.isGeneral || b.userId === SESSION.userId)
+    .map(b => ({ id: b.id, name: b.name, kind: "box" }));
+  REFS = [...accounts, ...boxes];
+  const sel = document.getElementById("refSelect");
+  if (REFS.length === 0) { sel.innerHTML = `<option value="">لا توجد حسابات أو صناديق نقدية</option>`; return; }
+  sel.innerHTML = REFS.map(r => `<option value="${r.id}">${r.name} ${r.kind==='box' ? '(صندوق نقدي)' : '(حساب)'}</option>`).join("");
+  selectedRefId = REFS[0].id;
+  loadForRef();
+  sel.addEventListener("change", () => { selectedRefId = sel.value; loadForRef(); });
+}
+
+let unsubBalance = null, unsubLog = null;
+function loadForRef() {
+  if (!selectedRefId) return;
+  if (unsubBalance) unsubBalance();
+  if (unsubLog) unsubLog();
+
+  unsubBalance = db.collection(COL.balances).where("branchId","==",SESSION.branchId).where("refId","==",selectedRefId)
+    .onSnapshot(snap => {
+      currentBalanceId = snap.empty ? null : snap.docs[0].id;
+      const bal = snap.empty ? 0 : (snap.docs[0].data().actualBalance || 0);
+      document.getElementById("sysBalance").textContent = App.fmtNum(bal);
+    });
+
+  unsubLog = db.collection(COL.accountMatchLog).where("branchId","==",SESSION.branchId).where("refId","==",selectedRefId)
+    .orderBy("matchedAt","desc").limit(40).onSnapshot(snap => {
+      const rows = snap.docs.map(d => d.data());
+      document.getElementById("lastMatchDate").textContent = rows.length ? App.fmtDate(rows[0].matchedAt) : "لا يوجد";
+      const tbody = document.querySelector("#logTable tbody");
+      document.getElementById("logEmpty").style.display = rows.length ? "none" : "block";
+      tbody.innerHTML = rows.map(r => {
+        const diff = Number(r.newValue||0) - Number(r.oldValue||0);
+        return `<tr><td>${App.fmtDate(r.matchedAt)}</td><td class="num">${App.fmtNum(r.oldValue)}</td><td class="num">${App.fmtNum(r.newValue)}</td>
+          <td class="num" style="color:${diff<0?'var(--coral-500)':diff>0?'var(--mint-500)':'var(--text-muted)'};">${diff>0?'+':''}${App.fmtNum(diff)}</td></tr>`;
+      }).join("");
+    }, err => console.warn(err));
+}
+
+document.getElementById("matchBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("matchBtn");
+  if (!selectedRefId) { App.toast("لا يوجد عنصر محدد", "error"); return; }
+  const newVal = document.getElementById("realBalance").value;
+  if (newVal === "" || isNaN(Number(newVal))) { App.toast("الرجاء إدخال رصيد صحيح", "error"); return; }
+
+  App.withLoading(btn, true);
+  try {
+    const q = await db.collection(COL.balances).where("branchId","==",SESSION.branchId).where("refId","==",selectedRefId).limit(1).get();
+    const oldVal = q.empty ? 0 : (q.docs[0].data().actualBalance || 0);
+    const balanceId = q.empty ? null : q.docs[0].id;
+    await App.addDocWithId(COL.accountMatchLog, {
+      branchId: SESSION.branchId, refId: selectedRefId, balanceId, oldValue: oldVal, newValue: Number(newVal),
+      matchedBy: SESSION.userId, matchedAt: App.FieldValue().serverTimestamp()
+    });
+    const kind = REFS.find(r => r.id === selectedRefId)?.kind === "box" ? "box" : "account";
+    await App.updateBalance(SESSION.branchId, selectedRefId, kind, Number(newVal), "set");
+    document.getElementById("realBalance").value = "";
+    App.toast("تم تحديث الرصيد وتسجيل المطابقة", "success");
+  } catch (err) {
+    console.error(err); App.toast("تعذر إتمام المطابقة", "error");
+  }
+  App.withLoading(btn, false);
+});
+</script>
+</body>
+</html>

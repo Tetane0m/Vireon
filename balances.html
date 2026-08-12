@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الأرصدة</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="main.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="page-head">
+    <div><h2>الأرصدة</h2><p>رصيد كل حساب وكل صندوق في الفرع بشكل لحظي</p></div>
+  </div>
+
+  <div class="grid cols-2">
+    <div class="card">
+      <div class="ribbon-top"></div>
+      <div class="card-head"><h3>أرصدة الحسابات</h3></div>
+      <div class="card-body">
+        <div class="list" id="accBalList"><div class="loader mt-18"></div></div>
+        <div class="empty-state" id="accBalEmpty" style="display:none;"><div class="em-ic">🏦</div><b>لا توجد حسابات بعد</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ribbon-top"></div>
+      <div class="card-head"><h3>أرصدة الصناديق</h3></div>
+      <div class="card-body">
+        <div class="list" id="boxBalList"><div class="loader mt-18"></div></div>
+        <div class="empty-state" id="boxBalEmpty" style="display:none;"><div class="em-ic">📦</div><b>لا توجد صناديق بعد</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+<script src="firebaseconfig.js"></script>
+<script src="app.js"></script>
+<script>
+App.ensureHostedInShell("balances.html");
+let SESSION = null, ACCOUNTS = [], BOXES = [], BALANCES = {};
+
+App.requireAuth((session) => {
+  SESSION = session;
+  loadAccounts(); loadBoxes(); listenBalances();
+});
+
+async function loadAccounts() {
+  const snap = await db.collection(COL.accounts).where("branchId", "==", SESSION.branchId).orderBy("order","asc").get();
+  ACCOUNTS = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  render();
+}
+async function loadBoxes() {
+  const snap = await db.collection(COL.boxes).where("branchId", "==", SESSION.branchId).get();
+  BOXES = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(b => b.isGeneral || b.userId === SESSION.userId);
+  render();
+}
+function listenBalances() {
+  db.collection(COL.balances).where("branchId", "==", SESSION.branchId).onSnapshot((snap) => {
+    BALANCES = {};
+    snap.forEach(doc => { BALANCES[doc.data().refId] = doc.data(); });
+    render();
+  }, (err) => console.warn(err));
+}
+
+function render() {
+  const accList = document.getElementById("accBalList");
+  const accEmpty = document.getElementById("accBalEmpty");
+  if (ACCOUNTS.length === 0) { accList.innerHTML=""; accEmpty.style.display="block"; }
+  else {
+    accEmpty.style.display="none";
+    accList.innerHTML = ACCOUNTS.map(a => {
+      const bal = BALANCES[a.id] ? BALANCES[a.id].actualBalance : 0;
+      return `<div class="list-row">
+        <div class="row-ic" style="background:var(--sky-50);color:var(--sky-600);">🏦</div>
+        <div class="row-main"><b>${a.name}</b><span>${a.acceptsCommission ? "يقبل عمولة" : "بدون عمولة"}</span></div>
+        <div class="row-val ${bal<0?'':''}" style="color:${bal<0?'var(--coral-500)':'var(--ink-900)'};">${App.fmtNum(bal)}</div>
+      </div>`;
+    }).join("");
+  }
+
+  const boxList = document.getElementById("boxBalList");
+  const boxEmpty = document.getElementById("boxBalEmpty");
+  if (BOXES.length === 0) { boxList.innerHTML=""; boxEmpty.style.display="block"; }
+  else {
+    boxEmpty.style.display="none";
+    boxList.innerHTML = BOXES.map(b => {
+      const bal = BALANCES[b.id] ? BALANCES[b.id].actualBalance : 0;
+      const isCurrency = b.type === "currency";
+      return `<div class="list-row">
+        <div class="row-ic" style="background:${isCurrency?'var(--mint-100)':'var(--pink-50)'};color:${isCurrency?'var(--mint-500)':'var(--pink-600)'};">${isCurrency?'＄':'💵'}</div>
+        <div class="row-main"><b>${b.name}</b><span>${b.isGeneral ? "صندوق عام" : "صندوق مخصص"} • ${isCurrency ? "عملات" : "نقدي"}</span></div>
+        <div class="row-val" style="color:${bal<0?'var(--coral-500)':'var(--ink-900)'};">${App.fmtNum(bal)}${isCurrency?' $':''}</div>
+      </div>`;
+    }).join("");
+  }
+}
+</script>
+</body>
+</html>

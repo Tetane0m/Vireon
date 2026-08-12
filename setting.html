@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الإعدادات</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="main.css">
+<style>
+  .drag-row{ cursor:grab; }
+  .drag-row.dragging{ opacity:.4; }
+  .drag-handle{ color:var(--text-muted); font-size:16px; cursor:grab; padding:0 4px; }
+  .theme-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .theme-opt{ border:2px solid var(--border); border-radius:16px; padding:14px; cursor:pointer; text-align:center; font-size:12.5px; font-weight:700; }
+  .theme-opt.active{ border-color:var(--pink-600); }
+  .swatch{ height:34px; border-radius:10px; margin-bottom:8px; }
+  /* ==================== مودال الحسابات ==================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 16px;
+
+  background: rgba(0, 0, 0, 0.45);
+
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.modal-box {
+  width: min(100%, 480px);
+  max-height: calc(100vh - 32px);
+
+  background: var(--card-bg, #fff);
+  color: var(--text, #222);
+
+  border-radius: 20px;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.modal-head {
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 16px 18px;
+
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-head h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.modal-content {
+  padding: 18px;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  flex: 1;
+}
+
+.modal-footer {
+  flex-shrink: 0;
+
+  padding: 12px 18px;
+
+  border-top: 1px solid var(--border);
+}
+
+/* إخفاء الحقول الديناميكية */
+.dynamic-field {
+  transition: opacity 0.15s ease;
+}
+
+.dynamic-field.hidden {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-height: calc(100vh - 20px);
+    border-radius: 18px;
+  }
+
+  .modal-content {
+    padding: 14px;
+  }
+}
+
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="page-head"><div><h2>الإعدادات</h2><p>إدارة الصناديق، الحسابات، الزبائن، المستخدمين، </p></div></div>
+
+  <div class="tabs">
+    <button class="active" data-tab="boxes">الصناديق</button>
+    <button data-tab="accounts">الحسابات</button>
+    <button data-tab="customers">الزبائن</button>
+    <button data-tab="users">المستخدمون</button>
+  </div>
+
+  <!-- الصناديق -->
+  <div id="tabBoxes">
+    <div class="flex between mt-8">
+      <span class="muted" style="font-size:12.5px;">
+        صندوق نقدي عام واحد وصندوق عملات عام واحد كحد أقصى لكل فرع
+      </span>
+    </div>
+    <div class="card mt-14"><div class="card-body"><div class="list" id="boxList"><div class="loader mt-18"></div></div><div class="empty-state" id="boxEmpty" style="display:none;"><div class="em-ic">📦</div><b>لا توجد صناديق بعد</b></div></div></div>
+  </div>
+
+  <!-- الحسابات -->
+  <div id="tabAccounts" style="display:none;">
+    <div class="flex between mt-8"><span class="muted" style="font-size:12.5px;">اسحب لإعادة الترتيب</span><button class="btn primary sm" id="addAccBtn">+ حساب</button></div>
+    <div class="card mt-14"><div class="card-body"><div class="list" id="accList"><div class="loader mt-18"></div></div><div class="empty-state" id="accEmpty" style="display:none;"><div class="em-ic">🏦</div><b>لا توجد حسابات بعد</b></div></div></div>
+  </div>
+
+  <!-- الزبائن -->
+  <div id="tabCustomers" style="display:none;">
+    <div class="flex between mt-8"><span class="muted" style="font-size:12.5px;">زبائن الشركة كافة</span><button class="btn primary sm" id="addCustBtn">+ زبون</button></div>
+    <div class="card mt-14"><div class="card-body"><div class="list" id="custList"><div class="loader mt-18"></div></div><div class="empty-state" id="custEmpty" style="display:none;"><div class="em-ic">🧑‍🤝‍🧑</div><b>لا يوجد زبائن بعد</b></div></div></div>
+  </div>
+
+  <!-- المستخدمون -->
+  <div id="tabUsers" style="display:none;">
+    <div class="flex between mt-8"><span class="muted" style="font-size:12.5px;">مستخدمو هذا الفرع</span><button class="btn primary sm" id="addUserBtn">+ مستخدم</button></div>
+    <div class="card mt-14"><div class="card-body"><div class="list" id="userList"><div class="loader mt-18"></div></div><div class="empty-state" id="userEmpty" style="display:none;"><div class="em-ic">👥</div><b>لا يوجد مستخدمون بعد</b></div></div></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+<script src="firebaseconfig.js"></script>
+<script src="app.js"></script>
+<script>
+App.ensureHostedInShell("setting.html");
+let SESSION = null;
+
+App.requireAuth((session) => {
+  SESSION = session;
+  listenBoxes(); listenAccounts(); listenCustomers(); listenUsers();
+});
+
+/* ---------------- التبويبات ---------------- */
+document.querySelectorAll(".tabs button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  ["Boxes","Accounts","Customers","Users","Theme"].forEach(t => {
+    document.getElementById("tab"+t).style.display = (t.toLowerCase() === btn.dataset.tab) ? "block" : "none";
+  });
+}));
+
+/* ==================== الصناديق ==================== */
+let USERS_CACHE = [];
+function listenBoxes() {
+  db.collection(COL.boxes).where("branchId","==",SESSION.branchId).onSnapshot(snap => {
+    const rows = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    const list = document.getElementById("boxList"); const empty = document.getElementById("boxEmpty");
+    empty.style.display = rows.length ? "none" : "block";
+    list.innerHTML = rows.map(b => `
+      <div class="list-row">
+
+        <div
+          class="row-ic"
+          style="background:${b.type === 'currency'
+            ? 'var(--mint-100)'
+            : 'var(--pink-50)'};
+            color:${b.type === 'currency'
+            ? 'var(--mint-500)'
+            : 'var(--pink-600)'};"
+        >
+          ${b.type === 'currency' ? '＄' : '💵'}
+        </div>
+
+        <div class="row-main">
+          <b>${b.name}</b>
+          <span>
+            ${b.isGeneral ? 'عام' : 'مخصص لمستخدم'}
+            •
+            ${b.type === 'currency' ? 'عملات' : 'نقدي'}
+          </span>
+        </div>
+
+      </div>
+    `).join("");
+  });
+}
+
+/* ==================== الحسابات ==================== */
+let ACCOUNTS_CACHE = [];
+function listenAccounts() {
+  db.collection(COL.accounts).where("branchId","==",SESSION.branchId).orderBy("order","asc").onSnapshot(snap => {
+    ACCOUNTS_CACHE = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    const list = document.getElementById("accList"); const empty = document.getElementById("accEmpty");
+    empty.style.display = ACCOUNTS_CACHE.length ? "none" : "block";
+    list.innerHTML = ACCOUNTS_CACHE.map(a => `
+      <div class="list-row drag-row" draggable="true" data-id="${a.id}">
+        <span class="drag-handle">⠿</span>
+        <div class="row-main"><b>${a.name}</b><span>${a.acceptsCommission ? (a.commissionType==='percentage' ? `عمولة نسبية: قبض ${App.fmtNum(a.depositCommissionPerMillion)} / صرف ${App.fmtNum(a.withdrawCommissionPerMillion)} للمليون` : `عمولة ثابتة: ${App.fmtNum(a.fixedCommissionPerTransaction)}`) : "بدون عمولة"}</span></div>
+        <button class="icon-btn" data-del-acc="${a.id}">🗑</button>
+      </div>`).join("");
+    list.querySelectorAll("[data-del-acc]").forEach(btn => btn.addEventListener("click", () => deleteDoc(COL.accounts, btn.dataset.delAcc, "الحساب")));
+    initDragReorder(list, ACCOUNTS_CACHE, COL.accounts);
+  });
+}
+document.getElementById("addAccBtn").addEventListener("click", () => {
+
+  openFormModal(
+    "حساب جديد",
+
+    [
+      {
+        id: "name",
+        label: "اسم الحساب",
+        type: "text"
+      },
+
+      {
+        id: "acceptsCommission",
+        label: "يقبل عمولة؟",
+        type: "select",
+        options: [
+          ["no", "لا"],
+          ["yes", "نعم"]
+        ]
+      },
+
+      {
+        id: "commissionType",
+        label: "نوع العمولة",
+        type: "select",
+        options: [
+          ["percentage", "نسبة (للمليون)"],
+          ["fixed", "ثابتة لكل حركة"]
+        ],
+        className: "commission-field"
+      },
+
+      {
+        id: "depositCommissionPerMillion",
+        label: "عمولة القبض للمليون",
+        type: "number",
+        className: "percentage-field"
+      },
+
+      {
+        id: "withdrawCommissionPerMillion",
+        label: "عمولة الصرف للمليون",
+        type: "number",
+        className: "percentage-field"
+      },
+
+      {
+        id: "fixedCommissionPerTransaction",
+        label: "العمولة الثابتة لكل حركة",
+        type: "number",
+        className: "fixed-field"
+      }
+    ],
+
+    async (vals) => {
+
+      if (!vals.name) {
+        App.toast("يرجى إدخال اسم الحساب", "error");
+        throw new Error("stop");
+      }
+
+      const acceptsCommission = vals.acceptsCommission === "yes";
+
+      const commissionType = acceptsCommission
+        ? vals.commissionType
+        : null;
+
+      await App.addDocWithId(COL.accounts, {
+
+        branchId: SESSION.branchId,
+
+        name: vals.name.trim(),
+
+        order:
+          ACCOUNTS_CACHE.length
+            ? Math.max(
+                ...ACCOUNTS_CACHE.map(a => a.order || 0)
+              ) + 1
+            : 1,
+
+        acceptsCommission: acceptsCommission,
+
+        commissionType: commissionType,
+
+        depositCommissionPerMillion:
+          acceptsCommission && commissionType === "percentage"
+            ? Number(vals.depositCommissionPerMillion || 0)
+            : 0,
+
+        withdrawCommissionPerMillion:
+          acceptsCommission && commissionType === "percentage"
+            ? Number(vals.withdrawCommissionPerMillion || 0)
+            : 0,
+
+        fixedCommissionPerTransaction:
+          acceptsCommission && commissionType === "fixed"
+            ? Number(vals.fixedCommissionPerTransaction || 0)
+            : 0
+      });
+
+      App.toast("تم إضافة الحساب", "success");
+    }
+  );
+
+});
+
+function initDragReorder(listEl, items, colName) {
+  let dragId = null;
+  listEl.querySelectorAll(".drag-row").forEach(row => {
+    row.addEventListener("dragstart", () => { dragId = row.dataset.id; row.classList.add("dragging"); });
+    row.addEventListener("dragend", () => row.classList.remove("dragging"));
+    row.addEventListener("dragover", (e) => e.preventDefault());
+    row.addEventListener("drop", async () => {
+      if (!dragId || dragId === row.dataset.id) return;
+      const fromIdx = items.findIndex(i => i.id === dragId);
+      const toIdx = items.findIndex(i => i.id === row.dataset.id);
+      const reordered = [...items];
+      const [moved] = reordered.splice(fromIdx, 1);
+      reordered.splice(toIdx, 0, moved);
+      const batch = db.batch();
+      reordered.forEach((it, idx) => batch.update(db.collection(colName).doc(it.id), { order: idx + 1 }));
+      await batch.commit();
+    });
+  });
+}
+
+/* ==================== الزبائن ==================== */
+function listenCustomers() {
+  db.collection(COL.customers).where("companyId","==",SESSION.companyId).onSnapshot(snap => {
+    const rows = snap.docs.map(d => ({ id:d.id, ...d.data() })).sort((a,b)=>(a.name||"").localeCompare(b.name||"","ar"));
+    const list = document.getElementById("custList"); const empty = document.getElementById("custEmpty");
+    empty.style.display = rows.length ? "none" : "block";
+    list.innerHTML = rows.map(c => `
+      <div class="list-row">
+        <div class="row-ic" style="background:var(--sky-50);color:var(--sky-600);">${(c.name||"؟").charAt(0)}</div>
+        <div class="row-main"><b>${c.name}</b><span>${c.phone||"بدون رقم"} • ${c.visitsCount||0} مراجعة</span></div>
+        <button class="icon-btn" data-del-cust="${c.id}">🗑</button>
+      </div>`).join("");
+    list.querySelectorAll("[data-del-cust]").forEach(btn => btn.addEventListener("click", () => deleteDoc(COL.customers, btn.dataset.delCust, "الزبون")));
+  });
+}
+document.getElementById("addCustBtn").addEventListener("click", () => {
+  openFormModal("زبون جديد", [
+    { id:"name", label:"اسم الزبون", type:"text" },
+    { id:"phone", label:"رقم الهاتف", type:"text" }
+  ], async (vals) => {
+    await App.addDocWithId(COL.customers, { companyId: SESSION.companyId, name: vals.name, phone: vals.phone||"", visitsCount: 0 });
+    App.toast("تم إضافة الزبون", "success");
+  });
+});
+
+/* ==================== المستخدمون ==================== */
+function listenUsers() {
+  db.collection(COL.users).where("branchId","==",SESSION.branchId).onSnapshot(snap => {
+    const rows = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    USERS_CACHE = rows;
+    const list = document.getElementById("userList"); const empty = document.getElementById("userEmpty");
+    empty.style.display = rows.length ? "none" : "block";
+    list.innerHTML = rows.map(u => `
+      <div class="list-row">
+        <div class="row-ic" style="background:var(--pink-50);color:var(--pink-600);">${(u.fullName||u.username||"؟").charAt(0)}</div>
+        <div class="row-main"><b>${u.fullName||u.username}</b><span>@${u.username} ${u.isActive===false?'• موقوف':(u.token?'• متصل الآن':'')}</span></div>
+        <button class="icon-btn" data-del-user="${u.id}">🗑</button>
+      </div>`).join("");
+    list.querySelectorAll("[data-del-user]").forEach(btn => btn.addEventListener("click", () => deleteDoc(COL.users, btn.dataset.delUser, "المستخدم")));
+  });
+}
+document.getElementById("addUserBtn").addEventListener("click", () => {
+  openFormModal("مستخدم جديد", [
+    { id:"fullName", label:"الاسم الكامل", type:"text" },
+    { id:"username", label:"اسم المستخدم (للدخول)", type:"text" },
+    { id:"password", label:"كلمة المرور", type:"password" }
+  ], async (vals) => {
+    if (!vals.username || !vals.password) { App.toast("الرجاء تعبئة كل الحقول", "error"); throw new Error("stop"); }
+    const passHash = await App.sha256(vals.password);
+    await App.addDocWithId(COL.users, {
+      branchId: SESSION.branchId, username: vals.username.trim(), fullName: vals.fullName || vals.username,
+      password: passHash, token: null, isActive: true
+    });
+    App.toast("تم إضافة المستخدم", "success");
+  });
+});
+
+/* ==================== المظهر ==================== */
+function syncThemeUI() {
+  const mode = localStorage.getItem("labwa_theme_mode") || "light";
+  const accent = localStorage.getItem("labwa_theme_accent") || "default";
+  document.querySelectorAll(".theme-opt[data-mode]").forEach(el => el.classList.toggle("active", el.dataset.mode === mode));
+  document.querySelectorAll(".theme-opt[data-accent]").forEach(el => el.classList.toggle("active", el.dataset.accent === accent));
+}
+document.querySelectorAll(".theme-opt[data-mode]").forEach(el => el.addEventListener("click", () => { App.setThemeMode(el.dataset.mode); syncThemeUI(); }));
+document.querySelectorAll(".theme-opt[data-accent]").forEach(el => el.addEventListener("click", () => { App.setThemeAccent(el.dataset.accent); syncThemeUI(); }));
+syncThemeUI();
+
+/* ==================== أدوات مشتركة: حذف + نموذج مودال ديناميكي ==================== */
+async function deleteDoc(colName, id, label) {
+  if (!confirm(`هل تريد حذف ${label}؟`)) return;
+  try { await db.collection(colName).doc(id).delete(); App.toast(`تم حذف ${label}`, "success"); }
+  catch (e) { App.toast(`تعذر حذف ${label}`, "error"); }
+}
+
+function openFormModal(title, fields, onSave) {
+
+  const wrap = document.createElement("div");
+
+  wrap.className = "modal-backdrop";
+
+  /* ==================== إنشاء الحقول ==================== */
+
+  const fieldsHtml = fields.map(f => {
+
+    const fieldClass = f.className
+      ? ` ${f.className}`
+      : "";
+
+    if (f.type === "select") {
+
+      return `
+        <div
+          class="field dynamic-field${fieldClass}"
+          data-field-wrapper="${f.id}"
+        >
+
+          <label>${f.label}</label>
+
+          <select data-field="${f.id}">
+            ${f.options
+              .map(([value, label]) => `
+                <option value="${value}">
+                  ${label}
+                </option>
+              `)
+              .join("")}
+          </select>
+
+        </div>
+      `;
+    }
+
+    return `
+      <div
+        class="field dynamic-field${fieldClass}"
+        data-field-wrapper="${f.id}"
+      >
+
+        <label>${f.label}</label>
+
+        <input
+          type="${f.type}"
+          data-field="${f.id}"
+          placeholder="${f.label}"
+        >
+
+      </div>
+    `;
+
+  }).join("");
+
+
+  /* ==================== HTML المودال ==================== */
+
+  wrap.innerHTML = `
+
+    <div class="modal-box">
+
+      <div class="modal-head">
+
+        <h3>${title}</h3>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="closeFormModal"
+        >
+          ✕
+        </button>
+
+      </div>
+
+
+      <div class="modal-content">
+
+        ${fieldsHtml}
+
+      </div>
+
+
+      <div class="modal-footer">
+
+        <button
+          type="button"
+          class="btn primary block"
+          id="saveFormBtn"
+        >
+          حفظ
+        </button>
+
+      </div>
+
+    </div>
+
+  `;
+
+
+  document.body.appendChild(wrap);
+
+
+  /* ==================== إخفاء الشريط السفلي ==================== */
+
+  if (window.parent && window.parent !== window) {
+
+    window.parent.postMessage(
+      {
+        hideNavigation: true
+      },
+      "*"
+    );
+
+  }
+
+
+  /* ==================== إغلاق المودال ==================== */
+
+  const close = () => {
+
+    wrap.remove();
+
+    if (window.parent && window.parent !== window) {
+
+      window.parent.postMessage(
+        {
+          showNavigation: true
+        },
+        "*"
+      );
+
+    }
+
+  };
+
+
+  /* الضغط خارج المودال */
+
+  wrap.addEventListener("click", (e) => {
+
+    if (e.target === wrap) {
+      close();
+    }
+
+  });
+
+
+  /* زر الإغلاق */
+
+  wrap
+    .querySelector("#closeFormModal")
+    .addEventListener("click", close);
+
+
+  /* ==================== الحقول الذكية ==================== */
+
+  const acceptsCommission =
+    wrap.querySelector('[data-field="acceptsCommission"]');
+
+  const commissionType =
+    wrap.querySelector('[data-field="commissionType"]');
+
+
+  const commissionTypeWrapper =
+    wrap.querySelector(
+      '[data-field-wrapper="commissionType"]'
+    );
+
+  const percentageFields = [
+    "depositCommissionPerMillion",
+    "withdrawCommissionPerMillion"
+  ];
+
+  const fixedField =
+    wrap.querySelector(
+      '[data-field-wrapper="fixedCommissionPerTransaction"]'
+    );
+
+
+  /* ==================== تحديث ظهور الحقول ==================== */
+
+  function updateCommissionFields() {
+
+    const accepts =
+      acceptsCommission.value === "yes";
+
+
+    /* لا يقبل عمولة */
+
+    if (!accepts) {
+
+      commissionTypeWrapper.style.display = "none";
+
+      percentageFields.forEach(id => {
+
+        const wrapper =
+          wrap.querySelector(
+            `[data-field-wrapper="${id}"]`
+          );
+
+        if (wrapper) {
+          wrapper.style.display = "none";
+        }
+
+      });
+
+      fixedField.style.display = "none";
+
+      return;
+    }
+
+
+    /* يقبل عمولة */
+
+    commissionTypeWrapper.style.display = "";
+
+
+    /* العمولة النسبية */
+
+    if (commissionType.value === "percentage") {
+
+      percentageFields.forEach(id => {
+
+        const wrapper =
+          wrap.querySelector(
+            `[data-field-wrapper="${id}"]`
+          );
+
+        if (wrapper) {
+          wrapper.style.display = "";
+        }
+
+      });
+
+      fixedField.style.display = "none";
+
+    }
+
+
+    /* العمولة الثابتة */
+
+    else {
+
+      percentageFields.forEach(id => {
+
+        const wrapper =
+          wrap.querySelector(
+            `[data-field-wrapper="${id}"]`
+          );
+
+        if (wrapper) {
+          wrapper.style.display = "none";
+        }
+
+      });
+
+      fixedField.style.display = "";
+
+    }
+
+  }
+
+
+  /* تغيير قبول العمولة */
+
+  acceptsCommission.addEventListener(
+    "change",
+    updateCommissionFields
+  );
+
+
+  /* تغيير نوع العمولة */
+
+  commissionType.addEventListener(
+    "change",
+    updateCommissionFields
+  );
+
+
+  /* تشغيل أولي */
+
+  updateCommissionFields();
+
+
+  /* ==================== الحفظ ==================== */
+
+  wrap
+    .querySelector("#saveFormBtn")
+    .addEventListener("click", async () => {
+
+      const btn =
+        wrap.querySelector("#saveFormBtn");
+
+      const vals = {};
+
+
+      wrap
+        .querySelectorAll("[data-field]")
+        .forEach(el => {
+
+          vals[el.dataset.field] =
+            el.value.trim();
+
+        });
+
+
+      App.withLoading(btn, true);
+
+
+      try {
+
+        await onSave(vals);
+
+        close();
+
+      }
+      catch (e) {
+
+        if (e.message !== "stop") {
+
+          console.error(e);
+
+          App.toast(
+            "حدث خطأ أثناء الحفظ",
+            "error"
+          );
+
+        }
+
+        App.withLoading(btn, false);
+
+      }
+
+    });
+
+}
+</script>
+</body>
+</html>

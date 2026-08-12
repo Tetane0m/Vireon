@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تقرير الأرباح</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="main.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="page-head">
+    <div><h2>تقرير الأرباح</h2><p>عمولات الزبائن وعمولات الشركة حسب الحساب</p></div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <div class="seg" id="periodSeg">
+        <button type="button" class="active" data-p="day">يوم</button>
+        <button type="button" data-p="week">أسبوع</button>
+        <button type="button" data-p="month">شهر</button>
+        <button type="button" data-p="custom">تاريخ محدد</button>
+      </div>
+      <div class="field-row mt-14" id="customDateWrap" style="display:none;">
+        <div class="field"><label>من</label><input type="date" id="dateFrom"></div>
+        <div class="field"><label>إلى</label><input type="date" id="dateTo"></div>
+        <div class="field" style="flex:0;align-self:flex-end;"><button class="btn primary" id="applyCustom">تطبيق</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid cols-3 mt-18">
+    <div class="stat-card">
+      <div class="ic pink">Σ</div><div class="lbl">إجمالي الربح</div>
+      <b class="val num" id="pTotal">0</b>
+      <div class="delta">عمولة الشركة + عمولة الزبائن</div>
+    </div>
+    <div class="stat-card">
+      <div class="ic sky">🏢</div><div class="lbl">عمولة الشركة (من الحسابات)</div>
+      <b class="val num" id="pCompany">0</b>
+    </div>
+    <div class="stat-card">
+      <div class="ic mint">👤</div><div class="lbl">عمولة الزبائن</div>
+      <b class="val num" id="pCustomer">0</b>
+    </div>
+  </div>
+
+  <div class="card mt-18">
+    <div class="card-head"><h3>الأرباح حسب الحساب</h3></div>
+    <div class="card-body table-wrap">
+      <table class="tbl" id="pTable">
+        <thead><tr><th>الحساب</th><th>عدد الحركات</th><th>عمولة الشركة</th><th>عمولة الزبائن</th><th>الإجمالي</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty-state" id="pEmpty" style="display:none;"><div class="em-ic">📈</div><b>لا توجد بيانات لهذه الفترة</b></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+<script src="firebaseconfig.js"></script>
+<script src="app.js"></script>
+<script>
+App.ensureHostedInShell("profit.html");
+let SESSION = null, ACCOUNTS = [];
+let currentPeriod = "day";
+
+App.requireAuth((session) => { SESSION = session; loadAccounts().then(run); });
+
+async function loadAccounts() {
+  const snap = await db.collection(COL.accounts).where("branchId", "==", SESSION.branchId).get();
+  ACCOUNTS = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+function accountName(id){ const a = ACCOUNTS.find(x=>x.id===id); return a ? a.name : "حساب محذوف"; }
+
+document.querySelectorAll("#periodSeg button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#periodSeg button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  currentPeriod = btn.dataset.p;
+  document.getElementById("customDateWrap").style.display = currentPeriod === "custom" ? "flex" : "none";
+  if (currentPeriod !== "custom") run();
+}));
+document.getElementById("applyCustom").addEventListener("click", run);
+
+function getRange() {
+  if (currentPeriod === "day") return { from: App.startOfDay(), to: App.endOfDay() };
+  if (currentPeriod === "week") return { from: App.daysAgo(7), to: App.endOfDay() };
+  if (currentPeriod === "month") return { from: App.daysAgo(30), to: App.endOfDay() };
+  const from = new Date((document.getElementById("dateFrom").value || toInputDate(App.startOfDay())) + "T00:00:00");
+  const to = new Date((document.getElementById("dateTo").value || toInputDate(new Date())) + "T23:59:59");
+  return { from, to };
+}
+function toInputDate(d){ return d.toISOString().slice(0,10); }
+
+async function run() {
+  if (!SESSION) return;
+  const { from, to } = getRange();
+  const snap = await db.collection(COL.financialTransactions).where("branchId", "==", SESSION.branchId).get();
+  const byAccount = {};
+  let totalCompany = 0, totalCustomer = 0;
+  snap.forEach(doc => {
+    const d = doc.data();
+    const ts = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate() : null;
+    if (!ts || ts < from || ts > to) return;
+    const key = d.accountId || "unknown";
+    byAccount[key] = byAccount[key] || { count:0, company:0, customer:0 };
+    byAccount[key].count++;
+    byAccount[key].company += Number(d.companyCommission || 0);
+    byAccount[key].customer += Number(d.customerCommission || 0);
+    totalCompany += Number(d.companyCommission || 0);
+    totalCustomer += Number(d.customerCommission || 0);
+  });
+  document.getElementById("pCompany").textContent = App.fmtNum(totalCompany);
+  document.getElementById("pCustomer").textContent = App.fmtNum(totalCustomer);
+  document.getElementById("pTotal").textContent = App.fmtNum(totalCompany + totalCustomer);
+
+  const rows = Object.entries(byAccount).sort((a,b)=> (b[1].company+b[1].customer) - (a[1].company+a[1].customer));
+  const tbody = document.querySelector("#pTable tbody");
+  document.getElementById("pEmpty").style.display = rows.length ? "none" : "block";
+  tbody.innerHTML = rows.map(([accId, v]) => `
+    <tr><td>${accountName(accId)}</td><td>${v.count}</td><td class="num">${App.fmtNum(v.company)}</td>
+    <td class="num">${App.fmtNum(v.customer)}</td><td class="num" style="font-weight:800;">${App.fmtNum(v.company+v.customer)}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تقارير سابقة</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="main.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="page-head">
+    <div><h2>تقارير سابقة</h2><p>استعراض تقرير الحركات وتقرير الدولار لأي فترة سابقة تحددها</p></div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <div class="flex gap-8" style="flex-wrap:wrap;">
+        <button class="btn ghost sm" data-range="yesterday">الأمس</button>
+        <button class="btn ghost sm" data-range="last7">آخر 7 أيام</button>
+        <button class="btn ghost sm" data-range="last30">آخر 30 يومًا</button>
+      </div>
+      <div class="field-row mt-14">
+        <div class="field"><label>من تاريخ</label><input type="date" id="dateFrom"></div>
+        <div class="field"><label>إلى تاريخ</label><input type="date" id="dateTo"></div>
+        <div class="field" style="flex:0;align-self:flex-end;"><button class="btn primary" id="applyBtn">عرض التقرير</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs mt-18">
+    <button class="active" data-tab="tx">تقرير الحركات</button>
+    <button data-tab="usd">تقرير الدولار</button>
+  </div>
+
+  <div id="tabTx">
+    <div class="grid cols-3">
+      <div class="stat-card"><div class="ic mint">↓</div><div class="lbl">إجمالي القبض</div><b class="val num" id="txReceive">0</b></div>
+      <div class="stat-card"><div class="ic coral">↑</div><div class="lbl">إجمالي الصرف</div><b class="val num" id="txPay">0</b></div>
+      <div class="stat-card"><div class="ic pink">%</div><div class="lbl">إجمالي العمولات</div><b class="val num" id="txCommission">0</b></div>
+    </div>
+    <div class="card mt-18">
+      <div class="card-head"><h3>تفصيل حسب الحساب</h3></div>
+      <div class="card-body table-wrap">
+        <table class="tbl" id="txTable"><thead><tr><th>الحساب</th><th>عدد القبض</th><th>مجموع القبض</th><th>عدد الصرف</th><th>مجموع الصرف</th></tr></thead><tbody></tbody></table>
+        <div class="empty-state" id="txEmpty" style="display:none;"><div class="em-ic">📄</div><b>لا توجد بيانات</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tabUsd" style="display:none;">
+    <div class="grid cols-3">
+      <div class="stat-card"><div class="ic mint">＄</div><div class="lbl">إجمالي الشراء</div><b class="val num" id="usdBuy">0</b></div>
+      <div class="stat-card"><div class="ic coral">＄</div><div class="lbl">إجمالي البيع</div><b class="val num" id="usdSell">0</b></div>
+      <div class="stat-card"><div class="ic sky">≈</div><div class="lbl">متوسط السعر</div><b class="val num" id="usdAvg">0</b></div>
+    </div>
+    <div class="card mt-18">
+      <div class="card-head"><h3>تفصيل حسب سعر التصريف</h3></div>
+      <div class="card-body table-wrap">
+        <table class="tbl" id="usdTable"><thead><tr><th>السعر</th><th>عدد الشراء</th><th>كمية الشراء</th><th>عدد البيع</th><th>كمية البيع</th></tr></thead><tbody></tbody></table>
+        <div class="empty-state" id="usdEmpty" style="display:none;"><div class="em-ic">📄</div><b>لا توجد بيانات</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+<script src="firebaseconfig.js"></script>
+<script src="app.js"></script>
+<script>
+App.ensureHostedInShell("previosreport.html");
+let SESSION = null, ACCOUNTS = [];
+
+App.requireAuth((session) => {
+  SESSION = session;
+  const y = App.daysAgo(1);
+  setRange(App.startOfDay(y), App.endOfDay(y));
+  loadAccounts().then(run);
+});
+
+async function loadAccounts() {
+  const snap = await db.collection(COL.accounts).where("branchId", "==", SESSION.branchId).get();
+  ACCOUNTS = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+function accountName(id){ const a = ACCOUNTS.find(x=>x.id===id); return a ? a.name : "حساب محذوف"; }
+function toInputDate(d){ return d.toISOString().slice(0,10); }
+function setRange(from, to){ document.getElementById("dateFrom").value = toInputDate(from); document.getElementById("dateTo").value = toInputDate(to); }
+
+document.querySelectorAll("[data-range]").forEach(btn => btn.addEventListener("click", () => {
+  const t = btn.dataset.range;
+  if (t === "yesterday") { const y = App.daysAgo(1); setRange(App.startOfDay(y), App.endOfDay(y)); }
+  if (t === "last7") setRange(App.daysAgo(7), App.endOfDay());
+  if (t === "last30") setRange(App.daysAgo(30), App.endOfDay());
+  run();
+}));
+document.getElementById("applyBtn").addEventListener("click", run);
+
+document.querySelectorAll(".tabs button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("tabTx").style.display = btn.dataset.tab === "tx" ? "block" : "none";
+  document.getElementById("tabUsd").style.display = btn.dataset.tab === "usd" ? "block" : "none";
+}));
+
+function getRange() {
+  const from = new Date(document.getElementById("dateFrom").value + "T00:00:00");
+  const to = new Date(document.getElementById("dateTo").value + "T23:59:59");
+  return { from, to };
+}
+
+async function run() {
+  if (!SESSION) return;
+  const { from, to } = getRange();
+  await Promise.all([runTx(from, to), runUsd(from, to)]);
+}
+
+async function runTx(from, to) {
+  const snap = await db.collection(COL.financialTransactions).where("branchId", "==", SESSION.branchId).get();
+  const byAccount = {}; let recv = 0, pay = 0, commission = 0;
+  snap.forEach(doc => {
+    const d = doc.data();
+    const ts = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate() : null;
+    if (!ts || ts < from || ts > to) return;
+    const key = d.accountId || "unknown";
+    byAccount[key] = byAccount[key] || { recvCount:0, recvSum:0, payCount:0, paySum:0 };
+    if (d.type === "receive") { byAccount[key].recvCount++; byAccount[key].recvSum += Number(d.amount||0); recv += Number(d.amount||0); }
+    else { byAccount[key].payCount++; byAccount[key].paySum += Number(d.amount||0); pay += Number(d.amount||0); }
+    commission += Number(d.companyCommission||0);
+  });
+  document.getElementById("txReceive").textContent = App.fmtNum(recv);
+  document.getElementById("txPay").textContent = App.fmtNum(pay);
+  document.getElementById("txCommission").textContent = App.fmtNum(commission);
+  const rows = Object.entries(byAccount);
+  document.getElementById("txEmpty").style.display = rows.length ? "none" : "block";
+  document.querySelector("#txTable tbody").innerHTML = rows.map(([id,v]) => `
+    <tr><td>${accountName(id)}</td><td>${v.recvCount}</td><td class="num">${App.fmtNum(v.recvSum)}</td><td>${v.payCount}</td><td class="num">${App.fmtNum(v.paySum)}</td></tr>`).join("");
+}
+
+async function runUsd(from, to) {
+  const snap = await db.collection(COL.exchangeTransactions).where("branchId", "==", SESSION.branchId).get();
+  const byRate = {}; let buy = 0, sell = 0, rateSum = 0, rateCount = 0;
+  snap.forEach(doc => {
+    const d = doc.data();
+    const ts = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate() : null;
+    if (!ts || ts < from || ts > to) return;
+    rateSum += Number(d.rate||0); rateCount++;
+    const key = String(d.rate || 0);
+    byRate[key] = byRate[key] || { buyCount:0, buyQty:0, sellCount:0, sellQty:0 };
+    if (d.type === "buy") { byRate[key].buyCount++; byRate[key].buyQty += Number(d.quantity||0); buy += Number(d.quantity||0); }
+    else { byRate[key].sellCount++; byRate[key].sellQty += Number(d.quantity||0); sell += Number(d.quantity||0); }
+  });
+  document.getElementById("usdBuy").textContent = App.fmtNum(buy);
+  document.getElementById("usdSell").textContent = App.fmtNum(sell);
+  document.getElementById("usdAvg").textContent = rateCount ? App.fmtNum(rateSum/rateCount) : "0";
+  const rows = Object.entries(byRate).sort((a,b)=>Number(b[0])-Number(a[0]));
+  document.getElementById("usdEmpty").style.display = rows.length ? "none" : "block";
+  document.querySelector("#usdTable tbody").innerHTML = rows.map(([rate,v]) => `
+    <tr><td class="num">${App.fmtNum(rate)}</td><td>${v.buyCount}</td><td class="num">${App.fmtNum(v.buyQty)}</td><td>${v.sellCount}</td><td class="num">${App.fmtNum(v.sellQty)}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>

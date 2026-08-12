@@ -1,0 +1,3283 @@
+<!DOCTYPE html>
+
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+
+  <title>الحركات المالية</title>
+
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="main.css">
+
+  <!-- Boxicons -->
+  <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+
+  <!-- Select2 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+
+  <style>
+    body {
+      background: var(--bg);
+    }
+
+    /* =========================================================
+       زر الإضافة
+       ========================================================= */
+
+    .fab {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--ribbon);
+      color: #fff;
+      border: 0;
+      font-size: 26px;
+      box-shadow: 0 10px 22px -8px var(--pink-400);
+      cursor: pointer;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================================
+       المودال
+       ========================================================= */
+
+    /* =========================================================
+   المودال - فوق كل عناصر الصفحة + Scroll
+   ========================================================= */
+
+    .transaction-modal {
+      position: fixed !important;
+      inset: 0 !important;
+
+      width: 100vw !important;
+      height: 100vh !important;
+
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+
+      padding: 14px !important;
+
+      background: rgba(0, 0, 0, 0.55) !important;
+
+      /* أعلى من أي عنصر آخر */
+      z-index: 2147483647 !important;
+
+      box-sizing: border-box;
+
+      /* مهم حتى يكون السكرول داخل المودال */
+      overflow: hidden !important;
+    }
+
+    /* صندوق المودال */
+    .transaction-modal .modal-box {
+      width: min(430px, calc(100vw - 28px)) !important;
+      max-width: 430px !important;
+
+      /* ارتفاع محدود حتى لا يخرج عن الشاشة */
+      max-height: calc(100vh - 28px) !important;
+
+      background: var(--surface) !important;
+
+      border-radius: 16px !important;
+
+      padding: 14px !important;
+
+      box-sizing: border-box;
+
+      position: relative !important;
+
+      /* فوق الـ backdrop */
+      z-index: 2147483647 !important;
+
+      /* السكرول */
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+
+      /* سكرول ناعم */
+      overscroll-behavior: contain;
+
+      /* Firefox */
+      scrollbar-width: thin;
+
+      box-shadow:
+        0 25px 70px rgba(0, 0, 0, 0.35),
+        0 8px 30px rgba(0, 0, 0, 0.18) !important;
+
+      animation: transactionModalIn .18s ease-out;
+    }
+
+    /* شكل السكرول - Chrome / Edge */
+    .transaction-modal .modal-box::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .transaction-modal .modal-box::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .transaction-modal .modal-box::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 10px;
+    }
+
+    .transaction-modal .modal-box::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    @keyframes transactionModalIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(.97);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .transaction-modal .modal-head {
+      min-height: 34px;
+      margin-bottom: 10px;
+    }
+
+    .transaction-modal .modal-head h3 {
+      font-size: 15px !important;
+      margin: 0;
+    }
+
+    .transaction-modal .icon-btn {
+      width: 30px !important;
+      height: 30px !important;
+      min-width: 30px !important;
+      font-size: 14px !important;
+    }
+
+    /* =========================================================
+       الحقول داخل المودال
+       ========================================================= */
+
+    .transaction-modal .field {
+      margin-bottom: 9px !important;
+    }
+
+    .transaction-modal .field label {
+      display: block;
+      font-size: 11.5px !important;
+      margin-bottom: 4px !important;
+    }
+
+    .transaction-modal input,
+    .transaction-modal textarea,
+    .transaction-modal select {
+      font-size: 13px !important;
+      min-height: 38px !important;
+      box-sizing: border-box;
+    }
+
+    .transaction-modal textarea {
+      min-height: 70px !important;
+      padding: 8px 10px !important;
+    }
+
+    .transaction-modal .seg {
+      margin-bottom: 8px !important;
+    }
+
+    .transaction-modal .seg button {
+      font-size: 12px !important;
+      padding: 8px !important;
+    }
+
+    /* =========================================================
+       Select2
+       ========================================================= */
+
+    .transaction-modal .select2-container {
+      width: 100% !important;
+      font-family: var(--font-body);
+    }
+
+    .transaction-modal .select2-container--default .select2-selection--single {
+
+      height: 38px !important;
+
+      border: 1.5px solid var(--border) !important;
+
+      border-radius: 9px !important;
+
+      background: var(--surface-2) !important;
+
+      display: flex !important;
+      align-items: center !important;
+
+      color: var(--text) !important;
+    }
+
+    .transaction-modal .select2-container--default .select2-selection--single .select2-selection__rendered {
+
+      color: var(--text) !important;
+
+      line-height: 36px !important;
+
+      padding-right: 10px !important;
+      padding-left: 30px !important;
+
+      font-size: 12.5px !important;
+    }
+
+    .transaction-modal .select2-container--default .select2-selection--single .select2-selection__arrow {
+
+      height: 36px !important;
+
+      left: 7px !important;
+      right: auto !important;
+    }
+
+    .transaction-modal .select2-dropdown {
+
+      border: 1px solid var(--border) !important;
+
+      background: var(--surface) !important;
+
+      color: var(--text) !important;
+
+      border-radius: 9px !important;
+
+      overflow: hidden !important;
+
+      z-index: 1000005 !important;
+    }
+
+    .transaction-modal .select2-container--default .select2-search--dropdown {
+
+      padding: 6px !important;
+    }
+
+    .transaction-modal .select2-container--default .select2-search--dropdown .select2-search__field {
+
+      background: var(--surface-2) !important;
+
+      color: var(--text) !important;
+
+      border: 1px solid var(--border) !important;
+
+      border-radius: 7px !important;
+
+      padding: 6px 8px !important;
+
+      font-family: var(--font-body);
+
+      font-size: 12px !important;
+    }
+
+    .transaction-modal .select2-container--default .select2-results__option {
+
+      padding: 8px 10px !important;
+
+      font-size: 12px !important;
+    }
+
+    .transaction-modal .select2-container--default .select2-results__option--highlighted[aria-selected] {
+
+      background: var(--pink-600) !important;
+
+      color: #fff !important;
+    }
+
+    /* =========================================================
+       مبلغ بفواصل
+       ========================================================= */
+
+    .amount-input-wrapper {
+      position: relative;
+    }
+
+    #txAmount {
+      direction: ltr;
+      text-align: right;
+      font-weight: 700;
+    }
+
+    .amount-hint {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* =========================================================
+       عمولة الشركة - السلايدر
+       ========================================================= */
+
+    .commission-box {
+      display: none;
+
+      background: var(--surface-2);
+
+      border: 1px solid var(--border);
+
+      border-radius: 11px;
+
+      padding: 9px 10px;
+
+      margin-top: 3px;
+
+      margin-bottom: 10px;
+    }
+
+    .commission-box.open {
+      display: block;
+    }
+
+    .commission-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      gap: 10px;
+
+      margin-bottom: 6px;
+    }
+
+    .commission-title {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .commission-value {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--pink-600);
+    }
+
+    .commission-range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .commission-range-label {
+      font-size: 9px;
+      color: var(--text-muted);
+      min-width: 30px;
+    }
+
+    #companyCommissionSlider {
+      flex: 1;
+      height: 5px;
+      accent-color: var(--pink-600);
+      cursor: pointer;
+    }
+
+    .commission-max {
+      text-align: center;
+      font-size: 9.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* =========================================================
+       معلومات الزبون + الملاحظة
+       ========================================================= */
+
+    .extra-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      margin: 3px 0 9px;
+    }
+
+    .extra-action {
+      flex: 1;
+
+      border: 1px dashed var(--border);
+
+      background: var(--surface-2);
+
+      color: var(--text-muted);
+
+      border-radius: 9px;
+
+      padding: 7px 5px;
+
+      font-family: var(--font-body);
+
+      font-size: 11px;
+
+      font-weight: 700;
+
+      cursor: pointer;
+
+      white-space: nowrap;
+    }
+
+    .extra-action:hover,
+    .extra-action.active {
+      color: var(--pink-600);
+      border-color: var(--pink-600);
+    }
+
+    /* =========================================================
+       معلومات الزبون
+       ========================================================= */
+
+    .customer-fields {
+      display: none;
+
+      background: var(--surface-2);
+
+      border: 1px solid var(--border);
+
+      border-radius: 10px;
+
+      padding: 9px;
+
+      margin-bottom: 9px;
+    }
+
+    .customer-fields.open {
+      display: block;
+    }
+
+    .customer-fields .field {
+      margin-bottom: 7px !important;
+    }
+
+    .customer-suggestion {
+      display: none;
+
+      margin-top: 4px;
+
+      border: 1px solid var(--border);
+
+      border-radius: 8px;
+
+      overflow: hidden;
+
+      background: var(--surface);
+
+      max-height: 140px;
+
+      overflow-y: auto;
+
+      position: relative;
+
+      z-index: 1000002;
+    }
+
+    .customer-suggestion.active {
+      display: block;
+    }
+
+    .customer-suggestion-item {
+      display: flex;
+
+      align-items: center;
+
+      justify-content: space-between;
+
+      gap: 8px;
+
+      padding: 7px 9px;
+
+      cursor: pointer;
+
+      border-bottom: 1px solid var(--border);
+    }
+
+    .customer-suggestion-item:last-child {
+      border-bottom: 0;
+    }
+
+    .customer-suggestion-item:hover {
+      background: var(--surface-2);
+    }
+
+    .customer-suggestion-item b {
+      display: block;
+      font-size: 11.5px;
+    }
+
+    .customer-suggestion-item span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 9.5px;
+      margin-top: 2px;
+    }
+
+    /* =========================================================
+       الملاحظة
+       ========================================================= */
+
+    .note-field {
+      display: none;
+
+      margin-bottom: 9px;
+    }
+
+    .note-field.open {
+      display: block;
+    }
+
+    /* =========================================================
+       زر الحفظ
+       ========================================================= */
+
+    .transaction-modal #saveTxBtn {
+      min-height: 39px !important;
+
+      font-size: 12.5px !important;
+
+      border-radius: 9px !important;
+    }
+
+    /* =========================================================
+       الموبايل
+       ========================================================= */
+
+    @media (max-width: 480px) {
+
+      .transaction-modal {
+        padding: 10px !important;
+        z-index: 2147483647 !important;
+      }
+
+      .transaction-modal .modal-box {
+        width: calc(100vw - 20px) !important;
+
+        /* يترك مساحة داخل الشاشة */
+        max-height: calc(100vh - 20px) !important;
+
+        border-radius: 14px !important;
+
+        padding: 12px !important;
+
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .transaction-modal .modal-head h3 {
+        font-size: 14px !important;
+      }
+
+      .transaction-modal input,
+      .transaction-modal textarea {
+        font-size: 12.5px !important;
+      }
+
+      .extra-action {
+        font-size: 10.5px;
+      }
+
+      .commission-value {
+        font-size: 14px;
+      }
+    }
+
+    .customer-commission-field {
+      display: none;
+    }
+
+    .customer-commission-field.open {
+      display: block;
+    }
+
+    /* =========================================================
+   Select2 - فلاتر سجل الحركات
+   ========================================================= */
+
+    .tx-filters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tx-filters .select2-container {
+      font-family: var(--font-body);
+    }
+
+    .tx-filters .select2-container--default .select2-selection--single {
+
+      height: 34px !important;
+
+      border: 1.5px solid var(--border) !important;
+
+      border-radius: 9px !important;
+
+      background: var(--surface-2) !important;
+
+      display: flex !important;
+      align-items: center !important;
+
+      color: var(--text) !important;
+    }
+
+    .tx-filters .select2-container--default .select2-selection--single .select2-selection__rendered {
+
+      color: var(--text) !important;
+
+      line-height: 32px !important;
+
+      padding-right: 9px !important;
+      padding-left: 28px !important;
+
+      font-size: 11.5px !important;
+    }
+
+    .tx-filters .select2-container--default .select2-selection--single .select2-selection__arrow {
+
+      height: 32px !important;
+
+      left: 6px !important;
+      right: auto !important;
+    }
+
+    .tx-filter-dropdown {
+
+      border: 1px solid var(--border) !important;
+
+      background: var(--surface) !important;
+
+      color: var(--text) !important;
+
+      border-radius: 9px !important;
+
+      overflow: hidden !important;
+
+      z-index: 1000010 !important;
+    }
+
+    .tx-filter-dropdown .select2-results__option {
+
+      padding: 8px 10px !important;
+
+      font-size: 11.5px !important;
+    }
+
+    .tx-filter-dropdown .select2-results__option--highlighted[aria-selected] {
+
+      background: var(--pink-600) !important;
+
+      color: #fff !important;
+    }
+
+    @media (max-width: 600px) {
+
+      .tx-filters {
+        width: 100%;
+      }
+
+      .tx-filters .select2-container {
+        flex: 1;
+      }
+
+    }
+
+
+    /* =========================================================
+   Swipe للحركات + زر الحذف
+   ========================================================= */
+
+    /* =========================================================
+   أيقونة حذف الحركة
+   ========================================================= */
+
+    .tx-list-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tx-list-row .tx-delete-btn {
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+
+      border: 0;
+      border-radius: 9px;
+
+      background: var(--coral-100);
+      color: var(--coral-500);
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      cursor: pointer;
+
+      font-size: 16px;
+
+      transition:
+        background .15s ease,
+        color .15s ease,
+        transform .15s ease;
+    }
+
+    .tx-list-row .tx-delete-btn:hover {
+      background: var(--coral-500);
+      color: #fff;
+    }
+
+    .tx-list-row .tx-delete-btn:active {
+      transform: scale(.92);
+    }
+
+    .tx-list-row .tx-delete-btn i {
+      font-size: 17px;
+    }
+
+    /* يبقى محتوى القيد يأخذ المساحة المتبقية */
+    .tx-list-row .row-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* المبلغ يبقى ثابت */
+    .tx-list-row .row-val {
+      flex-shrink: 0;
+    }
+  </style>
+
+</head>
+
+<body>
+
+  <div class="page">
+
+    <!-- =========================================================
+       رأس الصفحة
+       ========================================================= -->
+
+    <div class="page-head">
+
+
+      <div>
+        <h2>الحركات المالية</h2>
+        <p>تسجيل عمليات القبض والصرف </p>
+      </div>
+
+      <button class="btn primary" id="openAddBtn">
+        + حركة جديدة
+      </button>
+
+
+    </div>
+
+    <!-- =========================================================
+       الإحصائيات
+       ========================================================= -->
+
+    <div class="grid cols-4" id="statCards">
+
+
+      <div class="stat-card">
+        <div class="ic mint">↓</div>
+        <div class="lbl">قبض اليوم</div>
+        <b class="val num" id="statReceive">0</b>
+      </div>
+
+      <div class="stat-card">
+        <div class="ic coral">↑</div>
+        <div class="lbl">صرف اليوم</div>
+        <b class="val num" id="statPay">0</b>
+      </div>
+
+      <div class="stat-card">
+        <div class="ic sky">＃</div>
+        <div class="lbl">عدد الحركات اليوم</div>
+        <b class="val num" id="statCount">0</b>
+      </div>
+
+      <div class="stat-card">
+        <div class="ic pink">%</div>
+        <div class="lbl">عمولة الشركة اليوم</div>
+        <b class="val num" id="statCommission">0</b>
+      </div>
+
+
+    </div>
+
+    <!-- =========================================================
+       آخر حركة
+       ========================================================= -->
+
+    <div class="card mt-18" id="lastTxCard" style="display:none;">
+
+
+      <div class="ribbon-top"></div>
+
+      <div class="card-head">
+        <h3>آخر حركة</h3>
+      </div>
+
+      <div class="card-body" id="lastTxBody"></div>
+
+
+    </div>
+
+    <!-- =========================================================
+       سجل الحركات
+       ========================================================= -->
+
+    <div class="card mt-18">
+
+
+      <div class="card-head">
+
+        <h3>سجل الحركات</h3>
+
+        <div class="tx-filters">
+
+          <select id="filterType">
+            <option value="all">كل الحركات</option>
+            <option value="receive">قبض</option>
+            <option value="pay">صرف</option>
+          </select>
+
+          <select id="filterAccount">
+            <option value="all">كل الحسابات</option>
+          </select>
+
+        </div>
+
+      </div>
+
+      <div class="card-body">
+
+        <div class="list" id="txList">
+          <div class="loader mt-18"></div>
+        </div>
+
+        <div id="txEmpty" class="empty-state" style="display:none;">
+
+          <div class="em-ic">📭</div>
+
+          <b>لا توجد حركات بعد</b>
+
+          <p>
+            اضغط على "حركة جديدة" لتسجيل أول عملية
+          </p>
+
+        </div>
+
+      </div>
+
+
+    </div>
+
+  </div>
+
+  <button class="fab" id="fabAdd" title="حركة جديدة">
+    + </button>
+
+  <!-- Firebase -->
+
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+
+  <script src="firebaseconfig.js"></script>
+
+  <script src="app.js"></script>
+
+  <!-- jQuery + Select2 -->
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+  <script>
+
+    App.ensureHostedInShell("transaction.html");
+
+    let SESSION = null;
+    let ACCOUNTS = [];
+    let CUSTOMERS = [];
+
+    let currentFilter = "all";
+    let currentAccountFilter = "all";
+    let ALL_TRANSACTIONS = [];
+
+    let txListUnsubscribe = null;
+    let statsUnsubscribe = null;
+
+    /* ============================================================
+       Authentication
+       ============================================================ */
+
+    App.requireAuth((session) => {
+
+      SESSION = session;
+
+      loadAccounts()
+        .then(() => {
+
+          initTransactionFilters();
+
+          listenStats();
+          listenTxList();
+
+        });
+
+      loadCustomers();
+
+    });
+
+
+    /* ============================================================
+       تحميل الحسابات
+       بدون الاعتماد على Composite Index
+       ============================================================ */
+
+    async function loadAccounts() {
+
+      try {
+
+        const snap = await db.collection(COL.accounts)
+          .where("branchId", "==", SESSION.branchId)
+          .get();
+
+        ACCOUNTS = snap.docs
+          .map(d => ({
+            id: d.id,
+            ...d.data()
+          }))
+          .sort((a, b) => {
+
+            const orderA = Number(a.order ?? 0);
+            const orderB = Number(b.order ?? 0);
+
+            return orderA - orderB;
+
+          });
+
+      }
+
+      catch (err) {
+
+        console.error("loadAccounts:", err);
+
+        ACCOUNTS = [];
+
+        App.toast(
+          "تعذر تحميل الحسابات",
+          "error"
+        );
+
+      }
+
+    }
+
+
+    /* ============================================================
+       تهيئة فلاتر سجل الحركات
+       ============================================================ */
+
+    function initTransactionFilters() {
+
+      const typeSelect =
+        $("#filterType");
+
+      const accountSelect =
+        $("#filterAccount");
+
+
+      /* ==========================================================
+         نوع الحركة
+         ========================================================== */
+
+      typeSelect.select2({
+
+        width: "120px",
+
+        dir: "rtl",
+
+        minimumResultsForSearch: Infinity,
+
+        dropdownCssClass:
+          "tx-filter-dropdown",
+
+        dropdownParent:
+          $(".card").last()
+
+      });
+
+
+      /* ==========================================================
+         الحسابات
+         ========================================================== */
+
+      accountSelect.empty();
+
+      accountSelect.append(
+        new Option(
+          "كل الحسابات",
+          "all",
+          true,
+          true
+        )
+      );
+
+
+      ACCOUNTS.forEach(account => {
+
+        accountSelect.append(
+          new Option(
+            account.name,
+            account.id,
+            false,
+            false
+          )
+        );
+
+      });
+
+
+      accountSelect.select2({
+
+        width: "150px",
+
+        dir: "rtl",
+
+        placeholder:
+          "كل الحسابات",
+
+        minimumResultsForSearch: 0,
+
+        dropdownCssClass:
+          "tx-filter-dropdown",
+
+        dropdownParent:
+          $(".card").last()
+
+      });
+
+
+      /* ==========================================================
+         تغيير نوع الحركة
+         ========================================================== */
+
+      typeSelect.on(
+        "change",
+        function () {
+
+          currentFilter =
+            this.value;
+
+          renderTransactionList();
+
+        }
+      );
+
+
+      /* ==========================================================
+         تغيير الحساب
+         ========================================================== */
+
+      accountSelect.on(
+        "change",
+        function () {
+
+          currentAccountFilter =
+            this.value;
+
+          renderTransactionList();
+
+        }
+      );
+
+    }
+
+
+    /* ============================================================
+       تحميل الزبائن
+       ============================================================ */
+
+    async function loadCustomers() {
+
+      try {
+
+        const snap = await db.collection(COL.customers)
+          .where("companyId", "==", SESSION.companyId)
+          .get();
+
+        CUSTOMERS = snap.docs
+          .map(d => ({
+            id: d.id,
+            ...d.data()
+          }))
+          .sort((a, b) =>
+            (a.name || "").localeCompare(
+              b.name || "",
+              "ar"
+            )
+          );
+
+      }
+
+      catch (err) {
+
+        console.error(
+          "loadCustomers:",
+          err
+        );
+
+        CUSTOMERS = [];
+
+      }
+
+    }
+
+
+    /* ============================================================
+       الإحصائيات
+       ============================================================ */
+
+    function listenStats() {
+
+      const start = App.startOfDay();
+      const end = App.endOfDay();
+
+      if (statsUnsubscribe) {
+        statsUnsubscribe();
+      }
+
+      statsUnsubscribe =
+        db.collection(COL.financialTransactions)
+          .where(
+            "branchId",
+            "==",
+            SESSION.branchId
+          )
+          .onSnapshot(
+
+            (snap) => {
+
+              let recv = 0;
+              let pay = 0;
+              let count = 0;
+              let commission = 0;
+
+              let last = null;
+
+              snap.forEach(doc => {
+
+                const d = doc.data();
+
+                const ts =
+                  d.createdAt &&
+                    d.createdAt.toDate
+                    ? d.createdAt.toDate()
+                    : null;
+
+                if (!ts) {
+                  return;
+                }
+
+                if (ts >= start && ts <= end) {
+
+                  count++;
+
+                  commission += Number(
+                    d.companyCommission || 0
+                  );
+
+                  if (d.type === "receive") {
+
+                    recv += Number(
+                      d.amount || 0
+                    );
+
+                  }
+
+                  else {
+
+                    pay += Number(
+                      d.amount || 0
+                    );
+
+                  }
+
+                }
+
+                if (
+                  !last ||
+                  ts > last.ts
+                ) {
+
+                  last = {
+                    ...d,
+                    ts,
+                    id: doc.id
+                  };
+
+                }
+
+              });
+
+              document.getElementById(
+                "statReceive"
+              ).textContent =
+                App.fmtNum(recv);
+
+              document.getElementById(
+                "statPay"
+              ).textContent =
+                App.fmtNum(pay);
+
+              document.getElementById(
+                "statCount"
+              ).textContent =
+                count;
+
+              document.getElementById(
+                "statCommission"
+              ).textContent =
+                App.fmtNum(commission);
+
+              if (last) {
+
+                renderLastTx(last);
+
+              }
+
+            },
+
+            err => {
+
+              console.warn(
+                "listenStats:",
+                err
+              );
+
+            }
+
+          );
+
+    }
+
+
+    /* ============================================================
+       أسماء الحسابات والزبائن
+       ============================================================ */
+
+    function accountName(id) {
+
+      const account =
+        ACCOUNTS.find(
+          x => x.id === id
+        );
+
+      return account
+        ? account.name
+        : "حساب محذوف";
+
+    }
+
+
+    function customerName(id) {
+
+      if (!id) {
+        return "";
+      }
+
+      const customer =
+        CUSTOMERS.find(
+          x => x.id === id
+        );
+
+      return customer
+        ? customer.name
+        : "زبون";
+
+    }
+
+
+    /* ============================================================
+       آخر حركة
+       ============================================================ */
+
+    function renderLastTx(tx) {
+
+      const card =
+        document.getElementById(
+          "lastTxCard"
+        );
+
+      card.style.display = "block";
+
+      document.getElementById(
+        "lastTxBody"
+      ).innerHTML = `
+
+    <div class="list-row"
+         style="border:0;">
+
+      <div class="row-ic ${tx.type === "receive"
+          ? "badge mint"
+          : "badge coral"
+        }"
+           style="
+             width:38px;
+             height:38px;
+             border-radius:12px;
+           ">
+
+        ${tx.type === "receive"
+          ? "↓"
+          : "↑"
+        }
+
+      </div>
+
+      <div class="row-main">
+
+        <b>
+          ${tx.type === "receive"
+          ? "قبض"
+          : "صرف"
+        }
+          -
+          ${escapeHtml(
+          accountName(tx.accountId)
+        )}
+        </b>
+
+        <span>
+
+          ${escapeHtml(
+          customerName(tx.customerId)
+        )}
+
+          •
+
+          ${App.fmtDate(
+          tx.createdAt
+        )}
+
+        </span>
+
+      </div>
+
+      <div class="row-val">
+
+        ${App.fmtNum(tx.amount)}
+
+        <small>
+
+          عمولة الزبون:
+          ${App.fmtNum(
+          tx.customerCommission || 0
+        )}
+
+        </small>
+
+      </div>
+
+    </div>
+
+  `;
+
+    }
+
+
+    /* ============================================================
+       سجل الحركات
+       ============================================================ */
+
+    function listenTxList() {
+
+      // إلغاء Listener السابق إذا موجود
+      if (txListUnsubscribe) {
+        txListUnsubscribe();
+        txListUnsubscribe = null;
+      }
+
+      txListUnsubscribe =
+        db.collection(
+          COL.financialTransactions
+        )
+          .where(
+            "branchId",
+            "==",
+            SESSION.branchId
+          )
+          .orderBy(
+            "createdAt",
+            "desc"
+          )
+          .limit(60)
+          .onSnapshot(
+
+            snap => {
+
+              // حفظ جميع الحركات المحملة
+              ALL_TRANSACTIONS =
+                snap.docs.map(doc => ({
+                  id: doc.id,
+                  ...doc.data()
+                }));
+
+
+              // إعادة رسم القائمة حسب الفلاتر الحالية
+              renderTransactionList();
+
+            },
+
+            err => {
+
+              console.warn(
+                "listenTxList:",
+                err
+              );
+
+              const list =
+                document.getElementById(
+                  "txList"
+                );
+
+              const empty =
+                document.getElementById(
+                  "txEmpty"
+                );
+
+              if (list) {
+                list.innerHTML = "";
+              }
+
+              if (empty) {
+                empty.style.display =
+                  "block";
+              }
+
+            }
+
+          );
+
+    }
+
+
+    /* ============================================================
+       رسم سجل الحركات حسب الفلاتر
+       ============================================================ */
+
+    function renderTransactionList() {
+
+      const list =
+        document.getElementById(
+          "txList"
+        );
+
+      const empty =
+        document.getElementById(
+          "txEmpty"
+        );
+
+
+      if (!list || !empty) {
+        return;
+      }
+
+
+      // تطبيق الفلاتر
+      const rows =
+        ALL_TRANSACTIONS.filter(
+          t => {
+
+            const typeMatch =
+              currentFilter === "all" ||
+              t.type === currentFilter;
+
+
+            const accountMatch =
+              currentAccountFilter === "all" ||
+              t.accountId === currentAccountFilter;
+
+
+            return (
+              typeMatch &&
+              accountMatch
+            );
+
+          }
+        );
+
+
+      // لا توجد نتائج
+      if (!rows.length) {
+
+        list.innerHTML = "";
+
+        empty.style.display =
+          "block";
+
+        return;
+
+      }
+
+
+      empty.style.display =
+        "none";
+
+
+      // رسم الحركات
+      list.innerHTML =
+        rows
+          .map(t => `
+
+    <div class="list-row tx-list-row">
+
+      <!-- نوع الحركة -->
+
+      <div
+        class="row-ic"
+        style="
+          background:${t.type === "receive"
+              ? "var(--mint-100)"
+              : "var(--coral-100)"
+            };
+
+          color:${t.type === "receive"
+              ? "var(--mint-500)"
+              : "var(--coral-500)"
+            };
+        "
+      >
+
+        ${t.type === "receive"
+              ? "↓"
+              : "↑"
+            }
+
+      </div>
+
+
+      <!-- المعلومات -->
+
+      <div class="row-main">
+
+        <b>
+
+          ${escapeHtml(
+              accountName(
+                t.accountId
+              )
+            )}
+
+        </b>
+
+
+        <span>
+
+          ${escapeHtml(
+              customerName(
+                t.customerId
+              )
+            )}
+
+          •
+
+          ${App.fmtDate(
+              t.createdAt
+            )}
+
+          ${t.note
+              ? " • " +
+              escapeHtml(
+                t.note
+              )
+              : ""
+            }
+
+        </span>
+
+      </div>
+
+
+      <!-- المبلغ -->
+
+      <div class="row-val">
+
+        ${t.type === "receive"
+              ? "+"
+              : "-"
+            }
+
+        ${App.fmtNum(
+              t.amount
+            )}
+
+        <small>
+
+          عمولة الشركة:
+          ${App.fmtNum(
+              t.companyCommission || 0
+            )}
+
+        </small>
+
+      </div>
+
+
+      <!-- حذف -->
+
+      <button
+          type="button"
+          class="tx-delete-btn"
+          title="حذف الحركة"
+          data-id="${escapeHtml(t.id)}"
+      >
+          <i class="bx bx-trash"></i>
+      </button>
+
+    </div>
+
+  `)
+          .join("");
+
+
+    }
+
+
+    /* ============================================================
+   حذف الحركة
+   ============================================================ */
+
+    /* ============================================================
+       حذف الحركة
+       ============================================================ */
+
+    document
+      .getElementById("txList")
+      .addEventListener(
+        "click",
+        async function (e) {
+
+          const deleteBtn =
+            e.target.closest(
+              ".tx-delete-btn"
+            );
+
+          if (!deleteBtn) {
+            return;
+          }
+
+          const transactionId =
+            deleteBtn.dataset.id;
+
+          if (!transactionId) {
+            console.error(
+              "Transaction ID is missing"
+            );
+
+            return;
+          }
+
+          console.log(
+            "Delete clicked:",
+            transactionId
+          );
+
+          const confirmed =
+            confirm(
+              "هل أنت متأكد من حذف هذه الحركة؟"
+            );
+
+          if (!confirmed) {
+            return;
+          }
+
+          try {
+
+            /* ==========================================
+               جلب الحركة
+               ========================================== */
+
+            const txRef =
+              db
+                .collection(
+                  COL.financialTransactions
+                )
+                .doc(transactionId);
+
+            const txSnap =
+              await txRef.get();
+
+            if (!txSnap.exists) {
+
+              App.toast(
+                "الحركة غير موجودة",
+                "error"
+              );
+
+              return;
+            }
+
+            const tx =
+              txSnap.data();
+
+
+            /* ==========================================
+               التحقق من الفرع
+               ========================================== */
+
+            if (
+              tx.branchId !==
+              SESSION.branchId
+            ) {
+
+              App.toast(
+                "لا يمكن حذف هذه الحركة",
+                "error"
+              );
+
+              return;
+            }
+
+
+            /* ==========================================
+               عكس تأثير الحركة على رصيد الحساب
+               ========================================== */
+
+            const amount =
+              Number(
+                tx.amount || 0
+              );
+
+            if (
+              amount > 0 &&
+              tx.accountId
+            ) {
+
+              const reverseDelta =
+                tx.type === "receive"
+                  ? -amount
+                  : amount;
+
+              await App.updateBalance(
+                SESSION.branchId,
+                tx.accountId,
+                "account",
+                reverseDelta,
+                "delta"
+              );
+
+            }
+
+
+            /* ==========================================
+               إنقاص زيارة الزبون
+               ========================================== */
+
+            if (tx.customerId) {
+
+              await db
+                .collection(
+                  COL.customers
+                )
+                .doc(
+                  tx.customerId
+                )
+                .update({
+
+                  visitsCount:
+                    firebase.firestore
+                      .FieldValue
+                      .increment(-1)
+
+                });
+
+
+              /* تحديث البيانات المحلية */
+
+              const localCustomer =
+                CUSTOMERS.find(
+                  c =>
+                    c.id ===
+                    tx.customerId
+                );
+
+              if (localCustomer) {
+
+                localCustomer.visitsCount =
+                  Math.max(
+                    0,
+                    Number(
+                      localCustomer.visitsCount || 0
+                    ) - 1
+                  );
+
+              }
+
+            }
+
+
+            /* ==========================================
+               حذف الحركة من Firestore
+               ========================================== */
+
+            await txRef.delete();
+
+
+            /* ==========================================
+               تحديث القائمة المحلية
+               ========================================== */
+
+            ALL_TRANSACTIONS =
+              ALL_TRANSACTIONS.filter(
+                t =>
+                  t.id !==
+                  transactionId
+              );
+
+            renderTransactionList();
+
+
+            /* ==========================================
+               رسالة نجاح
+               ========================================== */
+
+            App.toast(
+              "تم حذف الحركة بنجاح",
+              "success"
+            );
+
+          }
+          catch (err) {
+
+            console.error(
+              "Delete transaction error:",
+              err
+            );
+
+            App.toast(
+              "تعذر حذف الحركة",
+              "error"
+            );
+
+          }
+
+        }
+      );
+
+    /* ============================================================
+       حساب الحد الأعلى للعمولة
+       ============================================================
+    
+       0 - 1,000,000       = 4,000
+       1,000,001 - 2m     = 8,000
+       2,000,001 - 3m     = 12,000
+       3,000,001 - 4m     = 16,000
+       ...
+    
+       والخطوة دائماً 500
+       ============================================================ */
+
+    function getCommissionMax(amount) {
+
+      amount = Number(amount || 0);
+
+      if (amount <= 0) {
+        return 0;
+      }
+
+      const millions =
+        Math.ceil(
+          amount / 1000000
+        );
+
+      return millions * 4000;
+
+    }
+
+
+    /* ============================================================
+       تنسيق المبلغ
+       ============================================================ */
+
+    function formatAmount(value) {
+
+      const digits =
+        String(value || "")
+          .replace(/[^\d]/g, "");
+
+      if (!digits) {
+        return "";
+      }
+
+      return Number(digits)
+        .toLocaleString("en-US");
+
+    }
+
+
+    function parseAmount(value) {
+
+      if (!value) {
+        return 0;
+      }
+
+      const digits =
+        String(value)
+          .replace(/,/g, "")
+          .replace(/[^\d.]/g, "");
+
+      return Number(digits || 0);
+
+    }
+
+
+    /* ============================================================
+       حماية النصوص
+       ============================================================ */
+
+    function escapeHtml(value) {
+
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+
+    }
+
+
+    /* ============================================================
+       البحث عن الزبون
+       ============================================================ */
+
+    function searchCustomersLocal(name) {
+
+      const search =
+        String(name || "")
+          .trim()
+          .toLowerCase();
+
+      if (!search) {
+        return [];
+      }
+
+      return CUSTOMERS
+        .filter(c => {
+
+          const customerName =
+            String(c.name || "")
+              .toLowerCase();
+
+          const phone =
+            String(c.phone || "")
+              .toLowerCase();
+
+          return (
+            customerName.includes(search) ||
+            phone.includes(search)
+          );
+
+        })
+        .slice(0, 8);
+
+    }
+
+
+    /* ============================================================
+       إنشاء Select2
+       ============================================================ */
+
+    function initAccountSelect(wrap) {
+
+      const select =
+        wrap.querySelector(
+          "#txAccount"
+        );
+
+      $(select).select2({
+
+        dropdownParent:
+          $(wrap).find(".modal-box"),
+
+        width: "100%",
+
+        dir: "rtl",
+
+        placeholder:
+          "اختر الحساب",
+
+        allowClear: false,
+
+        minimumResultsForSearch: 0
+
+      });
+
+      return select;
+
+    }
+
+
+    /* ============================================================
+       قسم الزبون
+       ============================================================ */
+
+    function setupCustomerSection(wrap) {
+
+      const toggle =
+        wrap.querySelector(
+          "#customerToggle"
+        );
+
+      const fields =
+        wrap.querySelector(
+          "#customerFields"
+        );
+
+      const nameInput =
+        wrap.querySelector(
+          "#customerName"
+        );
+
+      const phoneInput =
+        wrap.querySelector(
+          "#customerPhone"
+        );
+
+      const suggestions =
+        wrap.querySelector(
+          "#customerSuggestions"
+        );
+
+      let selectedCustomerId =
+        null;
+
+      let searchTimer = null;
+
+
+      toggle.addEventListener(
+        "click",
+        () => {
+
+          const opened =
+            fields.classList.toggle(
+              "open"
+            );
+
+          toggle.classList.toggle(
+            "active",
+            opened
+          );
+
+          toggle.textContent =
+            opened
+              ? "− إخفاء معلومات الزبون"
+              : "+ إضافة معلومات الزبون";
+
+        }
+      );
+
+
+      function selectCustomer(customer) {
+
+        selectedCustomerId =
+          customer.id;
+
+        nameInput.value =
+          customer.name || "";
+
+        phoneInput.value =
+          customer.phone || "";
+
+        suggestions.classList.remove(
+          "active"
+        );
+
+        suggestions.innerHTML = "";
+
+      }
+
+
+      nameInput.addEventListener(
+        "input",
+        () => {
+
+          selectedCustomerId = null;
+
+          clearTimeout(searchTimer);
+
+          const value =
+            nameInput.value.trim();
+
+          if (!value) {
+
+            suggestions.classList.remove(
+              "active"
+            );
+
+            suggestions.innerHTML = "";
+
+            return;
+
+          }
+
+          searchTimer =
+            setTimeout(() => {
+
+              const results =
+                searchCustomersLocal(
+                  value
+                );
+
+              if (!results.length) {
+
+                suggestions.innerHTML = `
+
+              <div style="
+                padding:9px;
+                color:var(--text-muted);
+                font-size:10.5px;
+                text-align:center;
+              ">
+
+                لا يوجد زبون مطابق
+
+                <br>
+
+                سيتم إنشاء الزبون عند الحفظ
+
+              </div>
+
+            `;
+
+                suggestions.classList.add(
+                  "active"
+                );
+
+                return;
+
+              }
+
+
+              suggestions.innerHTML =
+                results.map(c => `
+
+              <div
+                class="customer-suggestion-item"
+                data-id="${escapeHtml(c.id)}"
+              >
+
+                <div>
+
+                  <b>
+                    ${escapeHtml(
+                  c.name || ""
+                )}
+                  </b>
+
+                  <span>
+                    ${escapeHtml(
+                  c.phone ||
+                  "بدون رقم"
+                )
+                  }
+                  </span>
+
+                </div>
+
+                <span>
+                  اختيار
+                </span>
+
+              </div>
+
+            `).join("");
+
+
+              suggestions.classList.add(
+                "active"
+              );
+
+
+              suggestions
+                .querySelectorAll(
+                  ".customer-suggestion-item"
+                )
+                .forEach(item => {
+
+                  item.addEventListener(
+                    "click",
+                    () => {
+
+                      const customer =
+                        CUSTOMERS.find(
+                          c =>
+                            c.id ===
+                            item.dataset.id
+                        );
+
+                      if (customer) {
+                        selectCustomer(
+                          customer
+                        );
+                      }
+
+                    }
+                  );
+
+                });
+
+            }, 120);
+
+        }
+      );
+
+
+      return {
+
+        getData() {
+
+          return {
+
+            customerId:
+              selectedCustomerId,
+
+            name:
+              nameInput.value.trim(),
+
+            phone:
+              phoneInput.value.trim()
+
+          };
+
+        }
+
+      };
+
+    }
+
+
+    /* ============================================================
+       نموذج إضافة حركة
+       ============================================================ */
+
+    function openAddModal() {
+
+      const accountOptions =
+        ACCOUNTS
+          .map(a => `
+
+        <option value="${escapeHtml(a.id)}">
+          ${escapeHtml(a.name)}
+        </option>
+
+      `)
+          .join("");
+
+
+      const wrap =
+        document.createElement(
+          "div"
+        );
+
+      wrap.className =
+        "modal-backdrop transaction-modal";
+
+      window.parent.postMessage({
+        showNavigation: false
+      }, "*");
+
+      wrap.innerHTML = `
+
+    <div class="modal-box">
+
+      <!-- الرأس -->
+
+      <div class="modal-head">
+
+        <h3>
+          حركة مالية جديدة
+        </h3>
+
+        <button
+          class="icon-btn"
+          id="closeAdd"
+          type="button">
+
+          ✕
+
+        </button>
+
+      </div>
+
+
+      <!-- نوع الحركة -->
+
+      <div
+        class="seg"
+        id="typeSeg">
+
+        <button
+          type="button"
+          class="active"
+          data-type="receive">
+
+          قبض
+
+        </button>
+
+        <button
+          type="button"
+          data-type="pay">
+
+          صرف
+
+        </button>
+
+      </div>
+
+
+      <!-- الحساب -->
+
+      <div class="field mt-14">
+
+        <label>
+          الحساب
+        </label>
+
+        <select id="txAccount">
+
+          ${accountOptions ||
+        `
+              <option value="">
+                لا توجد حسابات
+              </option>
+            `
+        }
+
+        </select>
+
+      </div>
+
+
+      <!-- المبلغ -->
+
+      <div class="field">
+
+        <label>
+          المبلغ
+        </label>
+
+        <div class="amount-input-wrapper">
+
+          <input
+            type="text"
+            id="txAmount"
+            placeholder="0"
+            inputmode="numeric"
+            autocomplete="off">
+
+        </div>
+
+      </div>
+
+
+      <!-- عمولة الشركة -->
+
+      <div
+        class="commission-box"
+        id="commissionBox">
+
+        <div class="commission-head">
+
+          <span class="commission-title">
+            عمولة الشركة
+          </span>
+
+          <b
+            class="commission-value"
+            id="commissionValue">
+
+            0
+
+          </b>
+
+        </div>
+
+        <div class="commission-range-wrap">
+
+          <span
+            class="commission-range-label">
+
+            0
+
+          </span>
+
+          <input
+            type="range"
+            id="companyCommissionSlider"
+            min="0"
+            max="4000"
+            step="500"
+            value="0">
+
+          <span
+            class="commission-range-label"
+            id="commissionMaxLabel">
+
+            4K
+
+          </span>
+
+        </div>
+
+      </div>
+
+
+      <!-- معلومات الزبون + الملاحظة بنفس السطر -->
+
+      <div class="extra-actions">
+
+        <button
+          type="button"
+          class="extra-action"
+          id="customerToggle">
+
+          + إضافة معلومات الزبون
+
+        </button>
+
+        <button
+          type="button"
+          class="extra-action"
+          id="noteToggle">
+
+          + إضافة ملاحظة
+
+        </button>
+
+      </div>
+
+
+      <!-- بيانات الزبون -->
+
+      <div
+        class="customer-fields"
+        id="customerFields">
+
+        <div class="field">
+
+          <label>
+            اسم الزبون
+          </label>
+
+          <input
+            type="text"
+            id="customerName"
+            placeholder="اكتب اسم الزبون"
+            autocomplete="off">
+
+          <div
+            class="customer-suggestion"
+            id="customerSuggestions">
+          </div>
+
+        </div>
+
+        <div
+          class="field"
+          style="margin-bottom:0 !important;">
+
+          <label>
+            رقم الهاتف
+          </label>
+
+          <input
+            type="text"
+            id="customerPhone"
+            placeholder="رقم الهاتف"
+            inputmode="tel">
+
+        </div>
+
+      </div>
+
+
+      <!-- الملاحظة -->
+
+      <div
+        class="note-field"
+        id="noteField">
+
+        <div
+          class="field"
+          style="margin-bottom:0 !important;">
+
+          <label>
+            الملاحظة
+          </label>
+
+          <textarea
+            id="txNote"
+            rows="2"
+            placeholder="اكتب الملاحظة هنا..."></textarea>
+
+      </div>
+
+     </div>
+
+
+  <!-- عمولة الزبون -->
+
+  <div class="field customer-commission-field" id="customerCommissionField">
+
+    <label>
+      عمولة الزبون
+    </label>
+
+    <input
+      type="text"
+      id="txCustomerCommission"
+      placeholder="0"
+      inputmode="numeric"
+      autocomplete="off">
+
+  </div>
+
+
+  <!-- الحفظ -->
+
+  <button
+    class="btn primary block"
+    id="saveTxBtn"
+    type="button">
+
+    حفظ الحركة
+
+  </button>
+
+</div>
+
+`;
+
+      document.body.appendChild(
+        wrap
+      );
+
+      /* ============================================================
+      Select2
+      ============================================================ */
+
+      const accountSelect =
+        initAccountSelect(
+          wrap
+        );
+
+      /* ============================================================
+      Customer
+      ============================================================ */
+
+      const customerController =
+        setupCustomerSection(
+          wrap
+        );
+
+      /* ============================================================
+      الحالة
+      ============================================================ */
+
+      let selectedType =
+        "receive";
+
+      let companyCommission =
+        0;
+
+      /* ============================================================
+      إغلاق
+      ============================================================ */
+
+      function closeModal() {
+
+        try {
+          $(accountSelect).select2("destroy");
+        }
+        catch (e) {
+        }
+
+        wrap.remove();
+
+        window.parent.postMessage(
+          {
+            showNavigation: true
+          },
+          "*"
+        );
+      }
+
+      wrap.addEventListener("click", e => {
+
+        if (e.target === wrap) {
+          closeModal();
+        }
+
+      });
+
+      wrap
+        .querySelector("#closeAdd")
+        .addEventListener(
+          "click",
+          closeModal
+        );
+
+      /* ============================================================
+      نوع الحركة
+      ============================================================ */
+
+      wrap
+        .querySelectorAll(
+          "#typeSeg button"
+        )
+        .forEach(btn => {
+
+          btn.addEventListener(
+            "click",
+            () => {
+
+              wrap
+                .querySelectorAll(
+                  "#typeSeg button"
+                )
+                .forEach(b =>
+                  b.classList.remove(
+                    "active"
+                  )
+                );
+
+              btn.classList.add(
+                "active"
+              );
+
+              selectedType =
+                btn.dataset.type;
+
+            }
+          );
+
+        });
+
+      /* ============================================================
+      تنسيق المبلغ أثناء الكتابة
+      ============================================================ */
+
+      const amountInput =
+        wrap.querySelector(
+          "#txAmount"
+        );
+
+      amountInput.addEventListener(
+        "input",
+        () => {
+
+          const amount =
+            parseAmount(
+              amountInput.value
+            );
+
+          amountInput.value =
+            amount
+              ? amount.toLocaleString(
+                "en-US"
+              )
+              : "";
+
+          updateCommissionSlider();
+
+        }
+
+      );
+
+      /* ============================================================
+      عمولة الزبون - تنسيق
+      ============================================================ */
+
+      const customerCommissionInput =
+        wrap.querySelector(
+          "#txCustomerCommission"
+        );
+
+      customerCommissionInput
+        .addEventListener(
+          "input",
+          () => {
+
+            const value =
+              parseAmount(
+                customerCommissionInput.value
+              );
+
+            customerCommissionInput.value =
+              value
+                ? value.toLocaleString(
+                  "en-US"
+                )
+                : "";
+
+          }
+        );
+
+      /* ============================================================
+      تحديث سلايدر العمولة
+      ============================================================ */
+
+      function updateCommissionSlider() {
+
+        const amount =
+          parseAmount(
+            amountInput.value
+          );
+
+        const box =
+          wrap.querySelector(
+            "#commissionBox"
+          );
+
+        const slider =
+          wrap.querySelector(
+            "#companyCommissionSlider"
+          );
+
+        const valueLabel =
+          wrap.querySelector(
+            "#commissionValue"
+          );
+
+        const maxLabel =
+          wrap.querySelector(
+            "#commissionMaxLabel"
+          );
+
+        if (
+          !amount ||
+          amount <= 0
+        ) {
+
+          box.classList.remove(
+            "open"
+          );
+
+          companyCommission = 0;
+
+          slider.value = 0;
+
+          valueLabel.textContent =
+            "0";
+
+          return;
+
+        }
+
+
+        const max =
+          getCommissionMax(
+            amount
+          );
+
+
+        /*
+          إذا تغير المبلغ وأصبح الحد
+          الأعلى أقل من العمولة الحالية
+        */
+
+        if (
+          companyCommission > max
+        ) {
+
+          companyCommission =
+            max;
+
+        }
+
+
+        slider.min = 0;
+        slider.max = max;
+        slider.step = 500;
+        slider.value =
+          companyCommission;
+
+
+        valueLabel.textContent =
+          App.fmtNum(
+            companyCommission
+          );
+
+
+        maxLabel.textContent =
+          App.fmtNum(max);
+
+
+        box.classList.add(
+          "open"
+        );
+
+
+      }
+
+      /* ============================================================
+      تغيير العمولة
+      ============================================================ */
+
+      wrap
+        .querySelector(
+          "#companyCommissionSlider"
+        )
+        .addEventListener(
+          "input",
+          e => {
+
+            companyCommission =
+              Number(
+                e.target.value || 0
+              );
+
+            wrap
+              .querySelector(
+                "#commissionValue"
+              )
+              .textContent =
+              App.fmtNum(
+                companyCommission
+              );
+
+          }
+        );
+
+      /* ============================================================
+      الملاحظة
+      ============================================================ */
+
+      const noteToggle =
+        wrap.querySelector(
+          "#noteToggle"
+        );
+
+      const noteField =
+        wrap.querySelector(
+          "#noteField"
+        );
+
+      noteToggle.addEventListener(
+        "click",
+        () => {
+
+          const opened =
+            noteField.classList.toggle(
+              "open"
+            );
+
+          noteToggle.classList.toggle(
+            "active",
+            opened
+          );
+
+          noteToggle.textContent =
+            opened
+              ? "− إخفاء الملاحظة"
+              : "+ إضافة ملاحظة";
+
+        }
+
+      );
+
+      /* ============================================================
+      حفظ الحركة
+      ============================================================ */
+
+      wrap
+        .querySelector(
+          "#saveTxBtn"
+        )
+        .addEventListener(
+          "click",
+          async () => {
+
+            const btn =
+              wrap.querySelector(
+                "#saveTxBtn"
+              );
+
+
+            const accountId =
+              accountSelect.value;
+
+
+            const amount =
+              parseAmount(
+                amountInput.value
+              );
+
+
+            if (!accountId) {
+
+              App.toast(
+                "الرجاء اختيار الحساب",
+                "error"
+              );
+
+              return;
+
+            }
+
+
+            if (
+              !amount ||
+              amount <= 0
+            ) {
+
+              App.toast(
+                "الرجاء إدخال مبلغ صحيح",
+                "error"
+              );
+
+              amountInput.focus();
+
+              return;
+
+            }
+
+
+            const account =
+              ACCOUNTS.find(
+                a =>
+                  a.id === accountId
+              );
+
+
+            const customerData =
+              customerController.getData();
+
+
+            const note =
+              wrap
+                .querySelector(
+                  "#txNote"
+                )
+                .value
+                .trim();
+
+
+            const customerCommission =
+              parseAmount(
+                customerCommissionInput.value
+              );
+
+
+            App.withLoading(
+              btn,
+              true
+            );
+
+
+            try {
+
+              /* ======================================================
+                 الزبون
+                 ====================================================== */
+
+              let customerId =
+                customerData.customerId;
+
+
+              if (
+                !customerId &&
+                customerData.name
+              ) {
+
+                const normalizedName =
+                  customerData.name
+                    .trim()
+                    .toLowerCase();
+
+
+                const existingCustomer =
+                  CUSTOMERS.find(
+                    c =>
+                      String(
+                        c.name || ""
+                      )
+                        .trim()
+                        .toLowerCase() ===
+                      normalizedName
+                  );
+
+
+                if (
+                  existingCustomer
+                ) {
+
+                  customerId =
+                    existingCustomer.id;
+
+
+                  if (
+                    customerData.phone &&
+                    customerData.phone !==
+                    (
+                      existingCustomer.phone ||
+                      ""
+                    )
+                  ) {
+
+                    await db
+                      .collection(
+                        COL.customers
+                      )
+                      .doc(
+                        customerId
+                      )
+                      .update({
+
+                        phone:
+                          customerData.phone
+
+                      });
+
+                  }
+
+                }
+
+                else {
+
+                  customerId =
+                    await App.addDocWithId(
+                      COL.customers,
+                      {
+
+                        companyId:
+                          SESSION.companyId,
+
+                        name:
+                          customerData.name,
+
+                        phone:
+                          customerData.phone ||
+                          "",
+
+                        visitsCount:
+                          0
+
+                      }
+                    );
+
+
+                  CUSTOMERS.push({
+
+                    id:
+                      customerId,
+
+                    companyId:
+                      SESSION.companyId,
+
+                    name:
+                      customerData.name,
+
+                    phone:
+                      customerData.phone ||
+                      "",
+
+                    visitsCount:
+                      0
+
+                  });
+
+                }
+
+              }
+
+
+              /* ======================================================
+                 حفظ الحركة
+                 ====================================================== */
+
+              await App.addDocWithId(
+                COL.financialTransactions,
+                {
+
+                  branchId:
+                    SESSION.branchId,
+
+                  type:
+                    selectedType,
+
+                  accountId:
+                    accountId,
+
+                  amount:
+                    amount,
+
+                  /*
+                    العمولة الآن مأخوذة
+                    من السلايدر
+                  */
+
+                  companyCommission:
+                    companyCommission,
+
+                  customerCommission:
+                    customerCommission,
+
+                  customerId:
+                    customerId ||
+                    null,
+
+                  note:
+                    note ||
+                    null,
+
+                  createdBy:
+                    SESSION.userId
+
+                }
+              );
+
+
+              /* ======================================================
+                 تحديث رصيد الحساب
+                 ====================================================== */
+
+              const delta =
+                selectedType === "receive"
+                  ? amount
+                  : -amount;
+
+
+              await App.updateBalance(
+                SESSION.branchId,
+                accountId,
+                "account",
+                delta,
+                "delta"
+              );
+
+
+              /* ======================================================
+                 زيادة زيارات الزبون
+                 ====================================================== */
+
+              if (customerId) {
+
+                await db
+                  .collection(
+                    COL.customers
+                  )
+                  .doc(
+                    customerId
+                  )
+                  .update({
+
+                    visitsCount:
+                      firebase.firestore
+                        .FieldValue
+                        .increment(1)
+
+                  });
+
+
+                const localCustomer =
+                  CUSTOMERS.find(
+                    c =>
+                      c.id ===
+                      customerId
+                  );
+
+
+                if (localCustomer) {
+
+                  localCustomer.visitsCount =
+                    Number(
+                      localCustomer.visitsCount ||
+                      0
+                    ) + 1;
+
+                }
+
+              }
+
+
+              /* ======================================================
+                 نجاح
+                 ====================================================== */
+
+              App.toast(
+                "تم حفظ الحركة بنجاح",
+                "success"
+              );
+
+
+              closeModal();
+
+            }
+
+            catch (err) {
+
+              console.error(
+                "Save transaction error:",
+                err
+              );
+
+
+              App.toast(
+                "تعذر حفظ الحركة، حاول مجددًا",
+                "error"
+              );
+
+
+              App.withLoading(
+                btn,
+                false
+              );
+
+            }
+
+          }
+        );
+
+    }
+
+    /* ============================================================
+    أزرار فتح المودال
+    ============================================================ */
+
+    document
+      .getElementById(
+        "openAddBtn"
+      )
+      .addEventListener(
+        "click",
+        openAddModal
+      );
+
+    document
+      .getElementById(
+        "fabAdd"
+      )
+      .addEventListener(
+        "click",
+        openAddModal
+      );
+
+  </script>
+
+</body>
+
+</html>

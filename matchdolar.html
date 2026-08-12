@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مطابقة الدولار</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="main.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="page-head">
+    <div><h2>مطابقة الدولار</h2><p>تدقيق رصيد صندوق العملات مقابل الجرد الفعلي</p></div>
+  </div>
+
+  <div class="field">
+    <label>اختر صندوق العملات</label>
+    <select id="boxSelect"></select>
+  </div>
+
+  <div class="grid cols-3">
+    <div class="stat-card"><div class="ic sky">＄</div><div class="lbl">رصيد النظام الحالي</div><b class="val num" id="sysBalance">0</b></div>
+    <div class="stat-card"><div class="ic mint">⇩</div><div class="lbl">إجمالي المشتريات (كل الفترات)</div><b class="val num" id="totalBuy">0</b></div>
+    <div class="stat-card"><div class="ic coral">⇧</div><div class="lbl">إجمالي المبيعات (كل الفترات)</div><b class="val num" id="totalSell">0</b></div>
+  </div>
+
+  <div class="card mt-18">
+    <div class="ribbon-top"></div>
+    <div class="card-head"><h3>تحديث رصيد النظام</h3></div>
+    <div class="card-body">
+      <p class="muted" style="font-size:12.5px;margin-top:0;">قم بجرد صندوق العملات فعليًا، ثم أدخل الرصيد الحقيقي هنا. سيتم تسجيل الفارق تلقائيًا في سجل المطابقة.</p>
+      <div class="field"><label>الرصيد الفعلي (بعد الجرد)</label><input type="number" id="realBalance" placeholder="0" inputmode="decimal"></div>
+      <button class="btn primary block" id="matchBtn">تحديث رصيد النظام</button>
+    </div>
+  </div>
+
+  <div class="card mt-18">
+    <div class="card-head"><h3>سجل مطابقة الدولار</h3></div>
+    <div class="card-body table-wrap">
+      <table class="tbl" id="logTable">
+        <thead><tr><th>التاريخ</th><th>الرصيد القديم</th><th>الرصيد الجديد</th><th>الفارق</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty-state" id="logEmpty" style="display:none;"><div class="em-ic">🧾</div><b>لا يوجد سجل مطابقة بعد</b></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+<script src="firebaseconfig.js"></script>
+<script src="app.js"></script>
+<script>
+App.ensureHostedInShell("matchdolar.html");
+let SESSION = null, BOXES = [], selectedBoxId = null;
+
+App.requireAuth((session) => { SESSION = session; loadBoxes(); });
+
+async function loadBoxes() {
+  const snap = await db.collection(COL.boxes).where("branchId", "==", SESSION.branchId).where("type", "==", "currency").get();
+  BOXES = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(b => b.isGeneral || b.userId === SESSION.userId);
+  const sel = document.getElementById("boxSelect");
+  if (BOXES.length === 0) { sel.innerHTML = `<option value="">لا يوجد صندوق عملات لهذا الفرع</option>`; return; }
+  sel.innerHTML = BOXES.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
+  selectedBoxId = BOXES[0].id;
+  loadForBox();
+  sel.addEventListener("change", () => { selectedBoxId = sel.value; loadForBox(); });
+}
+
+let unsubBalance = null, unsubLog = null;
+function loadForBox() {
+  if (!selectedBoxId) return;
+  if (unsubBalance) unsubBalance();
+  if (unsubLog) unsubLog();
+
+  unsubBalance = db.collection(COL.balances).where("branchId","==",SESSION.branchId).where("refId","==",selectedBoxId)
+    .onSnapshot(snap => {
+      const bal = snap.empty ? 0 : (snap.docs[0].data().actualBalance || 0);
+      document.getElementById("sysBalance").textContent = App.fmtNum(bal);
+    });
+
+  db.collection(COL.exchangeTransactions).where("branchId","==",SESSION.branchId).where("boxId","==",selectedBoxId).get().then(snap => {
+    let buy = 0, sell = 0;
+    snap.forEach(doc => { const d = doc.data(); if (d.type === "buy") buy += Number(d.quantity||0); else sell += Number(d.quantity||0); });
+    document.getElementById("totalBuy").textContent = App.fmtNum(buy);
+    document.getElementById("totalSell").textContent = App.fmtNum(sell);
+  });
+
+  unsubLog = db.collection(COL.dollarMatchLog).where("branchId","==",SESSION.branchId).where("boxId","==",selectedBoxId)
+    .orderBy("matchedAt","desc").limit(40).onSnapshot(snap => {
+      const rows = snap.docs.map(d => d.data());
+      const tbody = document.querySelector("#logTable tbody");
+      document.getElementById("logEmpty").style.display = rows.length ? "none" : "block";
+      tbody.innerHTML = rows.map(r => {
+        const diff = Number(r.newValue||0) - Number(r.oldValue||0);
+        return `<tr><td>${App.fmtDate(r.matchedAt)}</td><td class="num">${App.fmtNum(r.oldValue)}</td><td class="num">${App.fmtNum(r.newValue)}</td>
+          <td class="num" style="color:${diff<0?'var(--coral-500)':diff>0?'var(--mint-500)':'var(--text-muted)'};">${diff>0?'+':''}${App.fmtNum(diff)}</td></tr>`;
+      }).join("");
+    }, err => console.warn(err));
+}
+
+document.getElementById("matchBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("matchBtn");
+  if (!selectedBoxId) { App.toast("لا يوجد صندوق عملات محدد", "error"); return; }
+  const newVal = document.getElementById("realBalance").value;
+  if (newVal === "" || isNaN(Number(newVal))) { App.toast("الرجاء إدخال رصيد صحيح", "error"); return; }
+
+  App.withLoading(btn, true);
+  try {
+    const q = await db.collection(COL.balances).where("branchId","==",SESSION.branchId).where("refId","==",selectedBoxId).limit(1).get();
+    const oldVal = q.empty ? 0 : (q.docs[0].data().actualBalance || 0);
+    await App.addDocWithId(COL.dollarMatchLog, {
+      branchId: SESSION.branchId, boxId: selectedBoxId, oldValue: oldVal, newValue: Number(newVal),
+      matchedBy: SESSION.userId, matchedAt: App.FieldValue().serverTimestamp()
+    });
+    await App.updateBalance(SESSION.branchId, selectedBoxId, "box", Number(newVal), "set");
+    document.getElementById("realBalance").value = "";
+    App.toast("تم تحديث رصيد النظام وتسجيل المطابقة", "success");
+  } catch (err) {
+    console.error(err); App.toast("تعذر إتمام المطابقة", "error");
+  }
+  App.withLoading(btn, false);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Vireon Login</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="main.css">
+  <link rel="icon" type="image/png" href="./favicon.jpg">
+  <link rel="apple-touch-icon" href="./icon.jpg">
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .login-hero {
+      padding: 30px 26px 22px;
+      text-align: center;
+    }
+
+    .login-hero .logo {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 14px;
+      border-radius: 20px;
+      background: var(--ribbon);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 24px;
+      box-shadow: 0 10px 22px -8px var(--pink-400);
+    }
+
+    .login-hero h1 {
+      font-size: 19px;
+    }
+
+    .login-hero p {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .login-form {
+      padding: 6px 26px 28px;
+    }
+
+    .login-error {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: var(--coral-100);
+      color: var(--coral-500);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .pass-wrap {
+      position: relative;
+    }
+
+    .pass-toggle {
+      position: absolute;
+      inset-inline-end: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: 0;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .login-foot {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding-bottom: 22px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="auth-screen">
+    <div class="login-card">
+      <div class="ribbon-top"></div>
+      <div class="login-hero">
+        <h1>مرحبًا بعودتك</h1>
+        <p>سجّل الدخول للمتابعة إلى Vireon CRP System</p>
+      </div>
+      <form class="login-form" id="loginForm">
+        <div class="login-error" id="loginError"><span>⚠</span><span id="loginErrorMsg"></span></div>
+
+        <div class="field">
+          <label>اسم المستخدم</label>
+          <input type="text" id="username" placeholder="اكتب اسم المستخدم" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label>كلمة المرور</label>
+          <div class="pass-wrap">
+            <button type="button" class="pass-toggle" id="passToggle">إظهار</button>
+            <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn primary block" id="loginBtn" style="margin-top:8px;">دخول</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+  <script src="firebaseconfig.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // إن كانت هناك جلسة صالحة بالفعل، انتقل مباشرة للنظام
+    (function () {
+      const s = App.getSession();
+      if (s && s.userId && s.token) { window.location.href = "index.html"; }
+    })();
+
+    // رسالة تسجيل خروج قسري (تعدد جلسات) إن وجدت
+    window.addEventListener("DOMContentLoaded", () => {
+      const msg = sessionStorage.getItem("labwa_logout_msg");
+      if (msg) {
+        App.toast(msg, "error");
+        sessionStorage.removeItem("labwa_logout_msg");
+      }
+    });
+
+    document.getElementById("passToggle").addEventListener("click", (e) => {
+      const inp = document.getElementById("password");
+      const showing = inp.type === "text";
+      inp.type = showing ? "password" : "text";
+      e.target.textContent = showing ? "إظهار" : "إخفاء";
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const btn = document.getElementById("loginBtn");
+      const errBox = document.getElementById("loginError");
+
+      errBox.style.display = "none";
+
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+
+      App.withLoading(btn, true, "جارِ التحقق...");
+
+      try {
+
+        // ==============================
+        // دخول المطوّر
+        // ==============================
+        if (username === "admin" && password === "admin123") {
+
+          // جلسة مؤقتة خاصة بصفحة الأدمن
+          sessionStorage.setItem("admin_session", "true");
+
+          App.toast("تم تسجيل الدخول بنجاح", "success");
+
+          setTimeout(() => {
+            window.location.href = "admin.html";
+          }, 500);
+
+          return;
+        }
+
+        // ==============================
+        // دخول المستخدمين العاديين
+        // ==============================
+        await App.login(username, password);
+
+        App.toast("تم تسجيل الدخول بنجاح", "success");
+
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 500);
+
+      } catch (err) {
+
+        document.getElementById("loginErrorMsg").textContent =
+          err.message || "حدث خطأ أثناء تسجيل الدخول.";
+
+        errBox.style.display = "flex";
+
+        App.playSound("error");
+
+        App.withLoading(btn, false);
+      }
+    });
+  </script>
+</body>
+
+</html>

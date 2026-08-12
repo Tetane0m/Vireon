@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>حركات التصريف</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="main.css">
+  <!-- Boxicons -->
+  <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+
+  <style>
+    body {
+      background: var(--bg);
+    }
+
+    /* =========================================================
+       الزر العائم
+       ========================================================= */
+
+    .fab {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+
+      width: 56px;
+      height: 56px;
+
+      border-radius: 50%;
+
+      background: var(--ribbon);
+      color: #fff;
+
+      border: 0;
+
+      font-size: 26px;
+
+      box-shadow:
+        0 10px 22px -8px var(--pink-400);
+
+      cursor: pointer;
+
+      z-index: 60;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+
+    /* =========================================================
+       فلتر نوع العملية
+       ========================================================= */
+
+    .tx-filter {
+      border: 1.5px solid var(--border);
+
+      border-radius: 9px;
+
+      padding: 6px 10px;
+
+      font-size: 12px;
+
+      background: var(--surface-2);
+
+      color: var(--text);
+
+      min-width: 110px;
+
+      outline: none;
+
+      cursor: pointer;
+    }
+
+
+    /* =========================================================
+       زر حذف الحركة
+       ========================================================= */
+
+    .tx-list-row {
+      display: flex;
+
+      align-items: center;
+
+      gap: 10px;
+    }
+
+
+    .tx-list-row .tx-delete-btn {
+      width: 34px;
+      height: 34px;
+
+      min-width: 34px;
+
+      border: 0;
+
+      border-radius: 9px;
+
+      background: var(--coral-100);
+
+      color: var(--coral-500);
+
+      display: flex;
+
+      align-items: center;
+
+      justify-content: center;
+
+      cursor: pointer;
+
+      font-size: 17px;
+
+      transition:
+        background .15s ease,
+        color .15s ease,
+        transform .15s ease;
+    }
+
+
+    .tx-list-row .tx-delete-btn:hover {
+      background: var(--coral-500);
+
+      color: #fff;
+    }
+
+
+    .tx-list-row .tx-delete-btn:active {
+      transform: scale(.92);
+    }
+
+
+    .tx-list-row .tx-delete-btn i {
+      font-size: 18px;
+    }
+
+
+    .tx-list-row .row-main {
+      flex: 1;
+
+      min-width: 0;
+    }
+
+
+    .tx-list-row .row-val {
+      flex-shrink: 0;
+    }
+
+
+    /* =========================================================
+       المودال
+       ========================================================= */
+
+    /* =========================================================
+   المودال
+   ========================================================= */
+
+    .exchange-modal {
+      position: fixed !important;
+      inset: 0 !important;
+
+      width: 100vw !important;
+      height: 100vh !important;
+
+      background: rgba(0, 0, 0, .45) !important;
+
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+
+      padding: 14px !important;
+
+      /* أعلى شيء */
+      z-index: 2147483647 !important;
+
+      box-sizing: border-box;
+
+      /* يمنع الصفحة الخلفية من أخذ السكرول */
+      overflow: hidden !important;
+    }
+
+    .exchange-modal .modal-box {
+      position: relative !important;
+
+      width: min(460px, calc(100vw - 28px)) !important;
+      max-width: 460px !important;
+
+      /* ارتفاع المودال لا يتجاوز الشاشة */
+      max-height: calc(100vh - 28px) !important;
+
+      background: var(--surface) !important;
+
+      border-radius: 16px !important;
+
+      padding: 16px !important;
+
+      box-sizing: border-box;
+
+      /* السكرول داخل المودال */
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+
+      /* سكرول الموبايل */
+      -webkit-overflow-scrolling: touch;
+
+      /* يمنع انتقال السكرول للخلفية */
+      overscroll-behavior: contain;
+
+      /* شكل المودال */
+      box-shadow:
+        0 24px 70px rgba(0, 0, 0, .30),
+        0 8px 25px rgba(0, 0, 0, .15) !important;
+
+      z-index: 2147483647 !important;
+
+      animation: exchangeModalIn .18s ease;
+    }
+
+    @keyframes exchangeModalIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(.98);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .exchange-modal .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .exchange-modal .modal-head h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .exchange-modal .icon-btn {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .exchange-modal .seg {
+      margin-bottom: 8px !important;
+    }
+
+    .exchange-modal .seg button {
+      font-size: 12px !important;
+      padding: 8px !important;
+    }
+
+
+    .exchange-modal .seg button.active {
+      background: var(--pink-600);
+      color: #fff;
+      border-color: var(--pink-600);
+    }
+
+    .exchange-modal .field {
+      margin-bottom: 10px;
+    }
+
+    .exchange-modal .field label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .exchange-modal .field input,
+    .exchange-modal .field select,
+    .exchange-modal .field textarea {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 10px;
+      outline: none;
+      font-family: inherit;
+      font-size: 12px;
+      box-sizing: border-box;
+    }
+
+    .exchange-modal .field textarea {
+      resize: vertical;
+      min-height: 65px;
+    }
+
+    .exchange-modal .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .customer-extra {
+      display: none;
+      margin-top: 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+    }
+
+    .customer-extra.open {
+      display: block;
+    }
+
+    .customer-search {
+      position: relative;
+      margin-bottom: 8px;
+    }
+
+    .customer-search input {
+      padding-left: 34px !important;
+    }
+
+    .customer-search i {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 17px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .customer-results {
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      display: none;
+    }
+
+    .customer-results.open {
+      display: block;
+    }
+
+    .customer-result {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .customer-result:last-child {
+      border-bottom: 0;
+    }
+
+    .customer-result:hover {
+      background: var(--surface-2);
+    }
+
+    .customer-result .customer-avatar {
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      border-radius: 9px;
+      background: var(--pink-100);
+      color: var(--pink-600);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .customer-result .customer-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .customer-result .customer-info b {
+      display: block;
+      font-size: 12px;
+    }
+
+    .customer-result .customer-info span {
+      display: block;
+      margin-top: 2px;
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+
+    .customer-empty {
+      padding: 12px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .selected-customer {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      margin-top: 8px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .selected-customer.open {
+      display: flex;
+    }
+
+    .selected-customer .selected-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .selected-customer .selected-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--mint-100);
+      color: var(--mint-500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .selected-customer .selected-text b {
+      display: block;
+      font-size: 11px;
+    }
+
+    .selected-customer .selected-text span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .remove-customer {
+      border: 0;
+      background: transparent;
+      color: var(--coral-500);
+      cursor: pointer;
+      font-size: 17px;
+    }
+
+    .new-customer-box {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .new-customer-box.open {
+      display: block;
+    }
+
+    .new-customer-box .field {
+      margin-bottom: 7px;
+    }
+
+    .new-customer-box .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .extra-action {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--pink-600);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .note-extra {
+      display: none;
+      margin-top: 7px;
+    }
+
+    .note-extra.open {
+      display: block;
+    }
+
+    @media (max-width: 480px) {
+
+      .exchange-modal {
+        padding: 10px !important;
+        z-index: 2147483647 !important;
+      }
+
+      .exchange-modal .modal-box {
+        width: calc(100vw - 20px) !important;
+
+        max-width: none !important;
+
+        max-height: calc(100vh - 20px) !important;
+
+        border-radius: 14px !important;
+
+        padding: 12px !important;
+
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .exchange-modal .field-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .smart-rate-title {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .smart-rate-list {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .smart-rate-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: .15s ease;
+    }
+
+    .smart-rate-btn:hover {
+      background: var(--pink-100);
+      color: var(--pink-600);
+      border-color: var(--pink-400);
+    }
+
+    .smart-rate-btn:active {
+      transform: scale(.95);
+    }
+  </style>
+
+
+</head>
+
+<body>
+
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <h2>حركات التصريف</h2>
+        <p>تسجيل عمليات شراء وبيع الدولار</p>
+      </div>
+      <button class="btn primary" id="openAddBtn">+ حركة جديدة</button>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="stat-card">
+        <div class="ic mint">＄</div>
+        <div class="lbl">شراء اليوم (USD)</div><b class="val num" id="statBuy">0</b>
+      </div>
+      <div class="stat-card">
+        <div class="ic coral">＄</div>
+        <div class="lbl">بيع اليوم (USD)</div><b class="val num" id="statSell">0</b>
+      </div>
+      <div class="stat-card">
+        <div class="ic sky">＃</div>
+        <div class="lbl">عدد الحركات</div><b class="val num" id="statCount">0</b>
+      </div>
+      <div class="stat-card">
+        <div class="ic pink">≈</div>
+        <div class="lbl">متوسط سعر التصريف</div><b class="val num" id="statAvgRate">0</b>
+      </div>
+    </div>
+
+    <div class="card mt-18" id="lastTxCard" style="display:none;">
+      <div class="ribbon-top"></div>
+      <div class="card-head">
+        <h3>آخر حركة</h3>
+      </div>
+      <div class="card-body" id="lastTxBody"></div>
+    </div>
+
+    <div class="card mt-18">
+      <div class="card-head">
+
+        <h3>
+          سجل حركات التصريف
+        </h3>
+
+        <select id="filterType" class="tx-filter">
+          <option value="all">
+            كل العمليات
+          </option>
+
+          <option value="buy">
+            شراء الدولار
+          </option>
+
+          <option value="sell">
+            بيع الدولار
+          </option>
+        </select>
+
+      </div>
+      <div class="card-body">
+        <div class="list" id="txList">
+          <div class="loader mt-18"></div>
+        </div>
+        <div id="txEmpty" class="empty-state" style="display:none;">
+          <div class="em-ic">💱</div><b>لا توجد حركات تصريف بعد</b>
+          <p>اضغط على "حركة جديدة" لتسجيل أول عملية</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="fab" id="fabAdd" title="حركة جديدة">+</button>
+
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+  <script src="firebaseconfig.js"></script>
+  <script src="app.js"></script>
+  <script>
+    App.ensureHostedInShell("exchange.html");
+    let SESSION = null, CUSTOMERS = [], CURRENCY_BOXES = [];
+    let currentFilter = "all";
+
+    App.requireAuth((session) => {
+      SESSION = session;
+      loadCustomers(); loadCurrencyBoxes();
+      listenStats(); listenTxList();
+    });
+
+    async function loadCustomers() {
+      const snap = await db.collection(COL.customers).where("companyId", "==", SESSION.companyId).get();
+      CUSTOMERS = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "ar"));
+    }
+    async function loadCurrencyBoxes() {
+      const snap = await db.collection(COL.boxes).where("branchId", "==", SESSION.branchId).where("type", "==", "currency").get();
+      CURRENCY_BOXES = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(b => b.isGeneral || b.userId === SESSION.userId);
+    }
+    function customerName(id) { const c = CUSTOMERS.find(x => x.id === id); return c ? c.name : ""; }
+
+    function listenStats() {
+      const start = App.startOfDay(), end = App.endOfDay();
+      db.collection(COL.exchangeTransactions).where("branchId", "==", SESSION.branchId)
+        .onSnapshot((snap) => {
+          let buy = 0, sell = 0, count = 0, rateSum = 0, rateCount = 0, last = null;
+          snap.forEach(doc => {
+            const d = doc.data();
+            const ts = d.createdAt && d.createdAt.toDate ? d.createdAt.toDate() : null;
+            if (ts && ts >= start && ts <= end) {
+              count++; rateSum += Number(d.rate || 0); rateCount++;
+              if (d.type === "buy") buy += Number(d.quantity || 0); else sell += Number(d.quantity || 0);
+            }
+            if (!last || (ts && (!last.ts || ts > last.ts))) last = { ...d, ts, id: doc.id };
+          });
+          document.getElementById("statBuy").textContent = App.fmtNum(buy);
+          document.getElementById("statSell").textContent = App.fmtNum(sell);
+          document.getElementById("statCount").textContent = count;
+          document.getElementById("statAvgRate").textContent = rateCount ? App.fmtNum(rateSum / rateCount) : "0";
+          if (last) renderLastTx(last);
+        }, (err) => console.warn(err));
+    }
+
+    function renderLastTx(tx) {
+      const card = document.getElementById("lastTxCard");
+      card.style.display = "block";
+      document.getElementById("lastTxBody").innerHTML = `
+    <div class="list-row" style="border:0;">
+      <div class="row-ic" style="width:38px;height:38px;border-radius:12px;background:${tx.type === 'buy' ? 'var(--mint-100)' : 'var(--coral-100)'};color:${tx.type === 'buy' ? 'var(--mint-500)' : 'var(--coral-500)'};">${tx.type === 'buy' ? '⇩' : '⇧'}</div>
+      <div class="row-main"><b>${tx.type === 'buy' ? 'شراء' : 'بيع'} دولار</b><span>${customerName(tx.customerId)} • سعر ${App.fmtNum(tx.rate)} • ${App.fmtDate(tx.createdAt)}</span></div>
+      <div class="row-val">${App.fmtNum(tx.quantity)} $</div>
+    </div>`;
+    }
+
+    function listenTxList() {
+
+      db
+        .collection(
+          COL.exchangeTransactions
+        )
+        .where(
+          "branchId",
+          "==",
+          SESSION.branchId
+        )
+        .orderBy(
+          "createdAt",
+          "desc"
+        )
+        .limit(60)
+        .onSnapshot(
+
+          (snap) => {
+
+            const rows =
+              snap.docs
+                .map(doc => ({
+                  id: doc.id,
+                  ...doc.data()
+                }))
+                .filter(t =>
+                  currentFilter === "all" ||
+                  t.type === currentFilter
+                );
+
+
+            const list =
+              document.getElementById(
+                "txList"
+              );
+
+            const empty =
+              document.getElementById(
+                "txEmpty"
+              );
+
+
+            if (!rows.length) {
+
+              list.innerHTML = "";
+
+              empty.style.display =
+                "block";
+
+              return;
+            }
+
+
+            empty.style.display =
+              "none";
+
+
+            list.innerHTML =
+              rows
+                .map(t => `
+
+                            <div
+                                class="list-row tx-list-row"
+                            >
+
+                                <!-- نوع العملية -->
+
+                                <div
+                                    class="row-ic"
+                                    style="
+                                        background:${t.type === "buy"
+                    ? "var(--mint-100)"
+                    : "var(--coral-100)"
+                  };
+
+                                        color:${t.type === "buy"
+                    ? "var(--mint-500)"
+                    : "var(--coral-500)"
+                  };
+                                    "
+                                >
+
+                                    ${t.type === "buy"
+                    ? "⇩"
+                    : "⇧"
+                  }
+
+                                </div>
+
+
+                                <!-- المعلومات -->
+
+                                <div class="row-main">
+
+                                    <b>
+
+                                        ${t.type === "buy"
+                    ? "شراء"
+                    : "بيع"
+                  }
+
+                                        -
+
+                                        سعر
+                                        ${App.fmtNum(
+                    t.rate
+                  )}
+
+                                    </b>
+
+
+                                    <span>
+
+                                        ${customerName(
+                    t.customerId
+                  )}
+
+                                        •
+
+                                        ${App.fmtDate(
+                    t.createdAt
+                  )}
+
+                                        ${t.note
+                    ? " • " +
+                    escapeHtml(
+                      t.note
+                    )
+                    : ""
+                  }
+
+                                    </span>
+
+                                </div>
+
+
+                                <!-- الكمية -->
+
+                                <div class="row-val">
+
+                                    ${t.type === "buy"
+                    ? "+"
+                    : "-"
+                  }
+
+                                    ${App.fmtNum(
+                    t.quantity
+                  )}
+
+                                    $
+
+                                </div>
+
+
+                                <!-- الحذف -->
+
+                                <button
+                                    type="button"
+                                    class="tx-delete-btn"
+                                    title="حذف الحركة"
+                                    data-id="${escapeHtml(t.id)}"
+                                >
+
+                                    <i class="bx bx-trash"></i>
+
+                                </button>
+
+                            </div>
+
+                        `)
+                .join("");
+
+          },
+
+          (err) => {
+
+            console.error(
+              "listenTxList:",
+              err
+            );
+
+          }
+
+        );
+
+    }
+
+    function escapeHtml(value) {
+
+      return String(
+        value ?? ""
+      )
+        .replace(
+          /&/g,
+          "&amp;"
+        )
+        .replace(
+          /</g,
+          "&lt;"
+        )
+        .replace(
+          />/g,
+          "&gt;"
+        )
+        .replace(
+          /"/g,
+          "&quot;"
+        )
+        .replace(
+          /'/g,
+          "&#039;"
+        );
+
+    }
+
+    function formatNumberInput(value) {
+      const raw = String(value ?? "").replace(/,/g, "").replace(/[^\d.]/g, "");
+      if (!raw) return "";
+      const parts = raw.split(".");
+      const integerPart = parts[0] || "0";
+      const decimalPart = parts.length > 1 ? "." + parts.slice(1).join("") : "";
+      return Number(integerPart).toLocaleString("en-US") + decimalPart;
+    }
+
+    function numberFromInput(value) {
+      const raw = String(value ?? "").replace(/,/g, "").trim();
+      return Number(raw || 0);
+    }
+
+    function getGeneralCurrencyBox() {
+      return CURRENCY_BOXES.find(b =>
+        b.isGeneral === true &&
+        b.branchId === SESSION.branchId &&
+        b.type === "currency"
+      ) || null;
+    }
+
+    function getCustomerInitial(name) {
+      return String(name || "ز").trim().charAt(0) || "ز";
+    }
+
+    document
+      .getElementById("filterType")
+      .addEventListener(
+        "change",
+        (e) => {
+
+          currentFilter =
+            e.target.value;
+
+          listenTxList();
+
+        }
+      );
+
+    /* ============================================================
+       حذف حركة التصريف
+       ============================================================ */
+
+    document
+      .getElementById("txList")
+      .addEventListener(
+        "click",
+        async function (e) {
+
+          const deleteBtn =
+            e.target.closest(
+              ".tx-delete-btn"
+            );
+
+
+          if (!deleteBtn) {
+            return;
+          }
+
+
+          const transactionId =
+            deleteBtn.dataset.id;
+
+
+          if (!transactionId) {
+
+            console.error(
+              "Exchange transaction ID missing"
+            );
+
+            return;
+
+          }
+
+
+          const confirmed =
+            confirm(
+              "هل أنت متأكد من حذف حركة التصريف هذه؟\n\nسيتم عكس تأثيرها على صندوق العملات."
+            );
+
+
+          if (!confirmed) {
+            return;
+          }
+
+
+          try {
+
+            /* ==========================================
+               جلب الحركة
+               ========================================== */
+
+            const txRef =
+              db
+                .collection(
+                  COL.exchangeTransactions
+                )
+                .doc(
+                  transactionId
+                );
+
+
+            const txSnap =
+              await txRef.get();
+
+
+            if (!txSnap.exists) {
+
+              App.toast(
+                "الحركة غير موجودة",
+                "error"
+              );
+
+              return;
+
+            }
+
+
+            const tx =
+              txSnap.data();
+
+
+            /* ==========================================
+               التحقق من الفرع
+               ========================================== */
+
+            if (
+              tx.branchId !==
+              SESSION.branchId
+            ) {
+
+              App.toast(
+                "لا يمكن حذف هذه الحركة",
+                "error"
+              );
+
+              return;
+
+            }
+
+
+            const quantity =
+              Number(
+                tx.quantity || 0
+              );
+
+
+            /* ==========================================
+               عكس رصيد صندوق العملات
+               ========================================== */
+
+            if (
+              quantity > 0 &&
+              tx.boxId
+            ) {
+
+              const reverseDelta =
+                tx.type === "buy"
+                  ? -quantity
+                  : quantity;
+
+
+              await App.updateBalance(
+                SESSION.branchId,
+                tx.boxId,
+                "box",
+                reverseDelta,
+                "delta"
+              );
+
+            }
+
+
+            /* ==========================================
+               عكس زيارة الزبون
+               ========================================== */
+
+            if (
+              tx.customerId
+            ) {
+
+              await db
+                .collection(
+                  COL.customers
+                )
+                .doc(
+                  tx.customerId
+                )
+                .update({
+
+                  visitsCount:
+                    firebase
+                      .firestore
+                      .FieldValue
+                      .increment(
+                        -1
+                      )
+
+                });
+
+
+              const localCustomer =
+                CUSTOMERS.find(
+                  c =>
+                    c.id ===
+                    tx.customerId
+                );
+
+
+              if (
+                localCustomer
+              ) {
+
+                localCustomer.visitsCount =
+                  Math.max(
+                    0,
+                    Number(
+                      localCustomer.visitsCount || 0
+                    ) - 1
+                  );
+
+              }
+
+            }
+
+
+            /* ==========================================
+               حذف الحركة
+               ========================================== */
+
+            await txRef.delete();
+
+
+            App.toast(
+              "تم حذف حركة التصريف بنجاح",
+              "success"
+            );
+
+          }
+          catch (err) {
+
+            console.error(
+              "Delete exchange transaction:",
+              err
+            );
+
+
+            App.toast(
+              "تعذر حذف الحركة، حاول مجددًا",
+              "error"
+            );
+
+          }
+
+        }
+      );
+
+    function openAddModal() {
+      const generalBox = getGeneralCurrencyBox();
+      if (!generalBox) {
+        App.toast("لا يوجد صندوق دولار عام لهذا الفرع", "error");
+        return;
+      }
+
+      // إخفاء شريط التنقل في الـ Shell
+      window.parent.postMessage(
+        {
+          type: "hideNavigation",
+          hideNavigation: true
+        },
+        "*"
+      );
+
+      const wrap = document.createElement("div");
+
+      wrap.className = "exchange-modal";
+
+
+      wrap.innerHTML = `
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3>حركة تصريف جديدة</h3>
+                <button type="button" class="icon-btn" id="closeAdd">✕</button>
+            </div>
+            <div
+              class="seg"
+              id="typeSeg">
+
+              <button
+                type="button"
+                class="active"
+                data-type="buy">
+
+                شراء
+
+              </button>
+
+              <button
+                type="button"
+                data-type="sell">
+
+                بيع
+
+              </button>
+
+            </div>
+            <div class="field">
+                <label>الكمية (USD)</label>
+                <input
+                    type="text"
+                    id="txQty"
+                    placeholder="0"
+                    inputmode="decimal"
+                    autocomplete="off">
+            </div>
+
+            <div class="field">
+                <label>سعر التصريف</label>
+                <input
+                    type="text"
+                    id="txRate"
+                    placeholder="0"
+                    inputmode="decimal"
+                    autocomplete="off">
+            </div>
+
+            <div
+                id="smartRateSuggestions"
+                style="
+                    display:none;
+                    margin-top:-3px;
+                    margin-bottom:10px;
+                ">
+            </div>
+            <div class="field">
+                <div class="extra-action" id="toggleCustomer">
+                    <span>+ إضافة معلومات الزبون</span>
+                    <span>+</span>
+                </div>
+                <div class="customer-extra" id="customerExtra">
+                    <div class="customer-search">
+                        <i class="bx bx-search"></i>
+                        <input type="text" id="customerSearch" placeholder="ابحث باسم الزبون أو رقم الهاتف..." autocomplete="off">
+                    </div>
+                    <div class="customer-results" id="customerResults"></div>
+                    <div class="selected-customer" id="selectedCustomer">
+                        <div class="selected-info">
+                            <div class="selected-avatar" id="selectedCustomerAvatar">ز</div>
+                            <div class="selected-text">
+                                <b id="selectedCustomerName"></b>
+                                <span id="selectedCustomerPhone"></span>
+                            </div>
+                        </div>
+                        <button type="button" class="remove-customer" id="removeCustomer" title="إلغاء اختيار الزبون">
+                            <i class="bx bx-x"></i>
+                        </button>
+                    </div>
+                    <div class="new-customer-box" id="newCustomerBox">
+                        <div class="field">
+                            <label>اسم الزبون الجديد</label>
+                            <input type="text" id="newCustomerName" placeholder="اسم الزبون">
+                        </div>
+                        <div class="field">
+                            <label>رقم الهاتف</label>
+                            <input type="text" id="newCustomerPhone" placeholder="رقم الهاتف" inputmode="tel">
+                        </div>
+                    </div>
+                    <div class="extra-action" id="toggleNewCustomer">
+                        <span>+ إضافة زبون جديد</span>
+                        <span>+</span>
+                    </div>
+                </div>
+            </div>
+            <div class="field">
+                <div class="extra-action" id="toggleNote">
+                    <span>+ إضافة ملاحظة</span>
+                    <span>+</span>
+                </div>
+                <div class="note-extra" id="noteExtra">
+                    <textarea id="txNote" rows="3" placeholder="اكتب ملاحظة اختيارية..."></textarea>
+                </div>
+            </div>
+            <button class="btn primary block" id="saveTxBtn" type="button">حفظ الحركة</button>
+        </div>
+    `;
+      document.body.appendChild(wrap);
+
+      let selectedType = "buy";
+      let selectedCustomerId = null;
+      let creatingCustomer = false;
+      const rateSuggestionsBox = wrap.querySelector("#smartRateSuggestions");
+
+      async function loadSmartRateSuggestions(type) {
+        try {
+          const snap = await db
+            .collection(COL.exchangeTransactions)
+            .where("branchId", "==", SESSION.branchId)
+            .where("type", "==", type)
+            .orderBy("createdAt", "desc")
+            .limit(20)
+            .get();
+
+          const rates = [];
+
+          snap.forEach(doc => {
+            const data = doc.data();
+            const rate = Number(data.rate || 0);
+
+            if (rate > 0 && !rates.includes(rate)) {
+              rates.push(rate);
+            }
+          });
+
+          // نعرض أول 3 أسعار مختلفة فقط
+          const suggestions = rates.slice(0, 3);
+
+          if (!suggestions.length) {
+            rateSuggestionsBox.style.display = "none";
+            rateSuggestionsBox.innerHTML = "";
+            return;
+          }
+
+          rateSuggestionsBox.innerHTML = `
+            <div class="smart-rate-title">
+                اقتراحات سريعة للسعر
+            </div>
+
+            <div class="smart-rate-list">
+                ${suggestions.map(rate => ` 
+                    <button
+                        type="button"
+                        class="smart-rate-btn"
+                        data-rate="${rate}">
+                        ${App.fmtNum(rate)}
+                    </button>
+                `).join("")}
+            </div>
+        `;
+
+          rateSuggestionsBox.style.display = "block";
+
+          rateSuggestionsBox
+            .querySelectorAll(".smart-rate-btn")
+            .forEach(btn => {
+              btn.addEventListener("click", () => {
+                rateInput.value = formatNumberInput(
+                  btn.dataset.rate
+                );
+
+                rateSuggestionsBox.style.display = "none";
+              });
+            });
+
+        } catch (err) {
+          console.warn(
+            "Load smart rate suggestions:",
+            err
+          );
+
+          rateSuggestionsBox.style.display = "none";
+        }
+      }
+
+
+      const closeModal = () => {
+
+        wrap.remove();
+
+        // إعادة إظهار شريط التنقل
+        window.parent.postMessage(
+          {
+            type: "showNavigation",
+            showNavigation: true
+          },
+          "*"
+        );
+      };
+
+      wrap.addEventListener("click", e => {
+        if (e.target === wrap) closeModal();
+      });
+
+      wrap.querySelector("#closeAdd").addEventListener("click", closeModal);
+
+      wrap.querySelectorAll("#typeSeg button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          wrap.querySelectorAll("#typeSeg button")
+            .forEach(b => b.classList.remove("active"));
+
+          btn.classList.add("active");
+
+          selectedType = btn.dataset.type;
+
+          rateInput.value = "";
+
+          loadSmartRateSuggestions(selectedType);
+        });
+      });
+
+      const qtyInput = wrap.querySelector("#txQty");
+      const rateInput = wrap.querySelector("#txRate");
+      loadSmartRateSuggestions(selectedType);
+
+      qtyInput.addEventListener("input", () => {
+        const cursorPosition = qtyInput.selectionStart;
+        const oldLength = qtyInput.value.length;
+        qtyInput.value = formatNumberInput(qtyInput.value);
+        const newLength = qtyInput.value.length;
+        const newPosition = Math.max(0, cursorPosition + (newLength - oldLength));
+        qtyInput.setSelectionRange(newPosition, newPosition);
+      });
+
+      rateInput.addEventListener("input", () => {
+        const cursorPosition = rateInput.selectionStart;
+        const oldLength = rateInput.value.length;
+        rateInput.value = formatNumberInput(rateInput.value);
+        const newLength = rateInput.value.length;
+        const newPosition = Math.max(0, cursorPosition + (newLength - oldLength));
+        rateInput.setSelectionRange(newPosition, newPosition);
+      });
+
+      wrap.querySelector("#toggleCustomer").addEventListener("click", () => {
+        const box = wrap.querySelector("#customerExtra");
+        box.classList.toggle("open");
+        if (box.classList.contains("open")) {
+          wrap.querySelector("#customerSearch").focus();
+        }
+      });
+
+      rateInput.addEventListener("input", () => {
+        if (rateInput.value.trim()) {
+          rateSuggestionsBox.style.display = "none";
+        } else {
+          loadSmartRateSuggestions(selectedType);
+        }
+      });
+
+      wrap.querySelector("#toggleNote").addEventListener("click", () => {
+        wrap.querySelector("#noteExtra").classList.toggle("open");
+      });
+
+      const searchInput = wrap.querySelector("#customerSearch");
+      const resultsBox = wrap.querySelector("#customerResults");
+
+      function renderCustomerResults(searchText = "") {
+        const search = searchText.trim().toLowerCase();
+
+        const results = CUSTOMERS.filter(c => {
+          const name = String(c.name || "").toLowerCase();
+          const phone = String(c.phone || "").toLowerCase();
+          return !search || name.includes(search) || phone.includes(search);
+        }).slice(0, 20);
+
+        if (!results.length) {
+          resultsBox.innerHTML = `
+                <div class="customer-empty">
+                    لا يوجد زبون مطابق للبحث
+                </div>
+            `;
+          resultsBox.classList.add("open");
+          return;
+        }
+
+        resultsBox.innerHTML = results.map(c => `
+            <div class="customer-result" data-id="${escapeHtml(c.id)}">
+                <div class="customer-avatar">${escapeHtml(getCustomerInitial(c.name))}</div>
+                <div class="customer-info">
+                    <b>${escapeHtml(c.name || "بدون اسم")}</b>
+                    <span>${escapeHtml(c.phone || "لا يوجد رقم هاتف")}</span>
+                </div>
+            </div>
+        `).join("");
+
+        resultsBox.classList.add("open");
+
+        resultsBox.querySelectorAll(".customer-result").forEach(item => {
+          item.addEventListener("click", () => {
+            const customer = CUSTOMERS.find(c => c.id === item.dataset.id);
+            if (!customer) return;
+
+            selectedCustomerId = customer.id;
+            creatingCustomer = false;
+
+            wrap.querySelector("#selectedCustomerName").textContent = customer.name || "بدون اسم";
+            wrap.querySelector("#selectedCustomerPhone").textContent = customer.phone || "لا يوجد رقم هاتف";
+            wrap.querySelector("#selectedCustomerAvatar").textContent = getCustomerInitial(customer.name);
+
+            wrap.querySelector("#selectedCustomer").classList.add("open");
+            wrap.querySelector("#newCustomerBox").classList.remove("open");
+            resultsBox.classList.remove("open");
+            searchInput.value = "";
+          });
+        });
+      }
+
+      searchInput.addEventListener("focus", () => {
+        renderCustomerResults(searchInput.value);
+      });
+
+      searchInput.addEventListener("input", () => {
+        selectedCustomerId = null;
+        wrap.querySelector("#selectedCustomer").classList.remove("open");
+        renderCustomerResults(searchInput.value);
+      });
+
+      wrap.querySelector("#removeCustomer").addEventListener("click", () => {
+        selectedCustomerId = null;
+        wrap.querySelector("#selectedCustomer").classList.remove("open");
+        searchInput.value = "";
+        searchInput.focus();
+        renderCustomerResults("");
+      });
+
+      wrap.querySelector("#toggleNewCustomer").addEventListener("click", () => {
+        const box = wrap.querySelector("#newCustomerBox");
+        creatingCustomer = !box.classList.contains("open");
+        box.classList.toggle("open");
+
+        if (creatingCustomer) {
+          selectedCustomerId = null;
+          wrap.querySelector("#selectedCustomer").classList.remove("open");
+          resultsBox.classList.remove("open");
+          wrap.querySelector("#newCustomerName").focus();
+        }
+      });
+
+      wrap.querySelector("#saveTxBtn").addEventListener("click", async () => {
+        const btn = wrap.querySelector("#saveTxBtn");
+        const quantity = numberFromInput(qtyInput.value);
+        const rate = numberFromInput(rateInput.value);
+        const note = wrap.querySelector("#txNote").value.trim();
+
+        if (!generalBox) {
+          App.toast("لم يتم العثور على صندوق الدولار العام للفرع", "error");
+          return;
+        }
+
+        if (!quantity || quantity <= 0) {
+          App.toast("الرجاء إدخال كمية صحيحة", "error");
+          return;
+        }
+
+        if (!rate || rate <= 0) {
+          App.toast("الرجاء إدخال سعر تصريف صحيح", "error");
+          return;
+        }
+
+        let customerId = selectedCustomerId;
+
+        App.withLoading(btn, true);
+
+        try {
+          if (creatingCustomer) {
+            const name = wrap.querySelector("#newCustomerName").value.trim();
+            const phone = wrap.querySelector("#newCustomerPhone").value.trim();
+
+            if (!name) {
+              App.toast("الرجاء إدخال اسم الزبون", "error");
+              App.withLoading(btn, false);
+              return;
+            }
+
+            const customerRef = db.collection(COL.customers).doc();
+
+            await customerRef.set({
+              companyId: SESSION.companyId,
+              name,
+              phone: phone || "",
+              visitsCount: 0
+            });
+
+            customerId = customerRef.id;
+
+            CUSTOMERS.push({
+              id: customerId,
+              companyId: SESSION.companyId,
+              name,
+              phone: phone || "",
+              visitsCount: 0
+            });
+          }
+
+          await App.addDocWithId(COL.exchangeTransactions, {
+            branchId: SESSION.branchId,
+            type: selectedType,
+            currency: "USD",
+            quantity,
+            rate,
+            customerId: customerId || null,
+            note: note || null,
+            boxId: generalBox.id,
+            createdBy: SESSION.userId
+          });
+
+          const delta = selectedType === "buy" ? quantity : -quantity;
+
+          await App.updateBalance(
+            SESSION.branchId,
+            generalBox.id,
+            "box",
+            delta,
+            "delta"
+          );
+
+          if (customerId) {
+            await db.collection(COL.customers).doc(customerId).update({
+              visitsCount: firebase.firestore.FieldValue.increment(1)
+            });
+          }
+
+          App.toast("تم حفظ حركة التصريف بنجاح", "success");
+          closeModal();
+        } catch (err) {
+          console.error("Save exchange transaction:", err);
+          App.toast("تعذر حفظ الحركة، حاول مجددًا", "error");
+          App.withLoading(btn, false);
+        }
+      });
+    }
+
+    document.getElementById("openAddBtn").addEventListener("click", openAddModal);
+    document.getElementById("fabAdd").addEventListener("click", openAddModal);
+  </script>
+</body>
+
+</html>
